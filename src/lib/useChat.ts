@@ -7,9 +7,9 @@ import type { ChatMessage, ChatProfile } from '../cms/types';
  * inline chat panel on the homepage.
  *
  * The transcript lives in Postgres, keyed by an httpOnly visitor cookie, so
- * the 3-messages-per-24-hours limit cannot be reset by clearing a local
- * counter — and the same history comes back after a reload, in a new tab, on
- * a return visit, and in whichever surface the visitor happens to use.
+ * the visitor's message allowance cannot be reset by clearing a local counter
+ * — and the same history comes back after a reload, in a new tab, on a return
+ * visit, and in whichever surface the visitor happens to use.
  */
 
 const STORAGE_KEY = 'dz_chat_conversation';
@@ -37,6 +37,9 @@ export function timeAgo(iso: string) {
 
 export function useChat(onOpen?: () => void) {
   const [profile, setProfile] = useState<ChatProfile | null>(null);
+  // Distinguishes "still fetching" from "could not fetch" so a surface can
+  // show a calm offline card instead of an empty skeleton forever.
+  const [unavailable, setUnavailable] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -73,9 +76,10 @@ export function useChat(onOpen?: () => void) {
 
   useEffect(() => {
     let active = true;
+    setUnavailable(false);
     api.chatPublic()
       .then(result => { if (active) setProfile(result as ChatProfile); })
-      .catch(() => { if (active) setProfile(null); });
+      .catch(() => { if (!active) return; setProfile(null); setUnavailable(true); });
     try {
       const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null') as { id?: string } | null;
       if (saved?.id) setConversationId(saved.id);
@@ -157,6 +161,7 @@ export function useChat(onOpen?: () => void) {
 
   return {
     profile,
+    unavailable,
     messages,
     input,
     setInput,

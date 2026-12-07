@@ -34,13 +34,14 @@ function ChatbotBand() {
             <h2 id="chatbot-band-heading">Meet Devzard AI.<br /><span>Ask it anything.</span></h2>
           </div>
           <div className="chatbot-band-copy">
-            <p>One chat, nothing else. Three messages per visitor every 24 hours, answered from the team's own
-              OpenAI-compatible key, and every transcript saved so you can pick up where you left off.</p>
-            <SiteLink href="/products/devzard-chatbot" className="text-link">How it connects<Icon name="arrow" size={15} /></SiteLink>
+            <p>An AI assistant for your website — like ChatGPT, trained on the business. It answers visitors,
+              asks what a form never does, and starts the conversations your team should be having.</p>
+            <SiteLink href="/products/devzard-chatbot" className="text-link">Why put one on your site<Icon name="arrow" size={15} /></SiteLink>
           </div>
         </div>
         <div className="chatbot-band-stage">
           <div className="stage-grid" aria-hidden="true" />
+          <span className="chatbot-orbit" aria-hidden="true"><i /><i /><i /></span>
           <div className="chatbot-band-panel">
             <div className="chatbot-band-window" aria-hidden="true">
               <span className="window-dots"><i /><i /><i /></span>
@@ -49,19 +50,10 @@ function ChatbotBand() {
             </div>
             <ChatPanel compact />
           </div>
-          <div className="chatbot-band-rail" aria-hidden="true">
-            {[
-              { icon: 'shield' as const, label: 'Server-side key' },
-              { icon: 'clock' as const, label: '3 msgs / 24 h' },
-              { icon: 'database' as const, label: 'History saved' },
-            ].map(item => (
-              <span key={item.label}><Icon name={item.icon} size={12} />{item.label}</span>
-            ))}
-          </div>
         </div>
         <div className="chatbot-band-caption">
-          <span><Icon name="spark" size={13} />Live — this is the real assistant, not a screenshot.</span>
-          <span className="mono">DEVZARD / PRODUCT_003</span>
+          <span><Icon name="spark" size={13} />The real assistant — try it, it remembers you.</span>
+          <SiteLink href="/products/devzard-chatbot" className="chatbot-band-more">How it works for a business<Icon name="arrow" size={12} /></SiteLink>
         </div>
       </div>
     </section>

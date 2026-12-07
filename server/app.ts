@@ -329,7 +329,7 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
 
   const chatLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many messages. Please try again in a few minutes.' } });
 
-  const chatOfflineProfile = () => ({ enabled: false, configured: false, name: 'Devzard AI', description: 'Chatbot integration for your website', welcome: DEFAULT_CHAT_CONFIG.welcome, quickReplies: [], messageLimit: 3, windowHours: 24, contactEmail: 'devzardpk@gmail.com', contactPhone: '' });
+  const chatOfflineProfile = () => ({ enabled: false, configured: false, name: 'Devzard AI', description: 'Chatbot integration for your website', welcome: DEFAULT_CHAT_CONFIG.welcome, quickReplies: [], contactEmail: 'devzardpk@gmail.com', contactPhone: '' });
 
   app.get('/api/chat/public', async (_req, res) => {
     try {
@@ -383,7 +383,7 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
       const config = await readChatConfig();
       if (!config.enabled) return fail(res, 503, 'The assistant is offline right now. Please email us instead.');
       if (!config.apiKey) return res.status(503).json({
-        error: 'Devzard AI is not connected to a provider yet. Add an OpenAI-compatible key in Admin → Devzard AI, or email devzardpk@gmail.com.',
+        error: 'Devzard AI is warming up right now. Email devzardpk@gmail.com and the team will answer directly.',
         setupRequired: true,
         configured: false,
       });
@@ -427,7 +427,8 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
         const waitMs = new Date(windowResetAt(conversation.messages, config.windowHours) || now).getTime() - Date.now();
         const resetInMinutes = Math.max(1, Math.ceil(waitMs / 60000));
         return res.status(429).json({
-          error: `You've reached the ${config.messageLimit}-message limit for this ${config.windowHours}-hour window.`,
+          // Visitor-facing text stays free of the operator's allowance numbers.
+          error: 'Thanks for the conversation — you have reached the message allowance for now. Email devzardpk@gmail.com and we will pick it up from here.',
           limitReached: true,
           limit: config.messageLimit,
           windowHours: config.windowHours,
@@ -458,7 +459,7 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
         await saveConversation(conversation);
         console.error('chat provider failed:', reply.error);
         return res.status(502).json({
-          error: 'The assistant could not answer just now. Please try again, or email devzardpk@gmail.com.',
+          error: 'Devzard AI could not answer just now. Please try again, or email devzardpk@gmail.com.',
           conversation: conversation.messages,
         });
       }

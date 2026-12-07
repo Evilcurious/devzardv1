@@ -30,11 +30,12 @@ export class ResilientStorage implements Storage {
   }
 
   async init() {
-    await this.fallback.init();
-    // A database that is unreachable at boot must not take the whole API down.
+    // Both sides are best-effort: a read-only disk (serverless) or a paused
+    // database must never stop the API from booting and answering requests.
+    await this.fallback.init().catch(() => undefined);
     await this.primary.init().catch(error => {
       this.warned = true;
-      console.warn(`[devzard] database init failed, using local fallback: ${(error as Error).message}`);
+      console.warn(`[devzard] database init failed: ${(error as Error).message}`);
     });
   }
 

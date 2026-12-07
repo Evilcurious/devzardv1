@@ -222,8 +222,6 @@ export interface ChatProfile {
   description: string;
   welcome: string;
   quickReplies: string[];
-  messageLimit: number;
-  windowHours: number;
   contactEmail: string;
   contactPhone: string;
 }

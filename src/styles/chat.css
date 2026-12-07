@@ -345,6 +345,25 @@
 .dz-chat-setup p { margin-top: 4px; font-size: 11px; line-height: 1.6; color: #ad9f80; }
 .dz-chat-setup a { color: #8ee4ec; text-decoration: underline; text-underline-offset: 2px; }
 
+/* Shown inside the inline panel when the chat API cannot be reached at all, so
+   the band never renders as an empty window. */
+.dz-chat-offline {
+  display: flex;
+  gap: 9px;
+  margin: auto;
+  max-width: 330px;
+  padding: 12px 13px;
+  border: 1px solid #e2b15a2e;
+  border-radius: 10px;
+  background: #e2b15a08;
+  color: #cdb98d;
+  animation: dz-chat-pop 380ms cubic-bezier(.2,.7,.3,1) both;
+}
+.dz-chat-offline > svg { margin-top: 2px; color: #e2b15a; flex-shrink: 0; }
+.dz-chat-offline strong { display: block; font-size: 11.5px; color: #f0ddb2; }
+.dz-chat-offline p { margin-top: 4px; font-size: 11px; line-height: 1.6; color: #ad9f80; }
+.dz-chat-offline a { color: #8ee4ec; text-decoration: underline; text-underline-offset: 2px; }
+
 .dz-chat-restoring {
   display: inline-flex;
   align-items: center;
@@ -507,3 +526,28 @@
 @media (prefers-reduced-motion: reduce) {
   .dz-chat-inline, .dz-chat-pop { animation: none; transition: none; opacity: 1; transform: none; }
 }
+
+/* Availability chip replaces the allowance counter in visitor UI. */
+.dz-chat-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 3px 7px;
+  border: 1px solid #6cdee82b;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 7.5px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #8ee4ec;
+}
+.dz-chat-availability i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #6cdee8;
+  box-shadow: 0 0 0 3px #6cdee81a;
+  animation: dz-chat-pulse 2.6s ease-in-out infinite;
+}
+@media (max-width: 600px) { .dz-chat-availability { display: none; } }

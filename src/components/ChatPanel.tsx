@@ -29,18 +29,30 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const { profile, messages, input, setInput, busy, error, remaining, resetAt, limitHit, restored, restoring, needsSetup, send } = chat;
+  const { profile, unavailable, messages, input, setInput, busy, error, limitHit, restored, restoring, needsSetup, send } = chat;
   if (!profile) {
     return (
-      <section className={`dz-chat-inline${compact ? ' is-compact' : ''}`} aria-busy="true">
-        <div className="dz-chat-inline-body"><span className="dz-chat-inline-load" /></div>
+      <section className={`dz-chat-inline${compact ? ' is-compact' : ''}`} aria-busy={!unavailable}>
+        <div className="dz-chat-inline-body">
+          {unavailable ? (
+            <div className="dz-chat-offline" role="status">
+              <Icon name="spark" size={16} />
+              <div>
+                <strong>Devzard AI is offline for a moment.</strong>
+                <p>Please try again in a minute, or <a href="mailto:devzardpk@gmail.com">email the team</a> — a person will answer.</p>
+              </div>
+            </div>
+          ) : <span className="dz-chat-inline-load" />}
+        </div>
       </section>
     );
   }
   if (!profile.enabled) return null;
 
-  const remainingCount = remaining ?? profile.messageLimit;
-  const limitReached = limitHit || remainingCount <= 0;
+  // `configured` is the server's answer (does it hold a provider key); a 503
+  // setupRequired from an actual send confirms it. The allowance itself is an
+  // operator setting, so the UI only reacts when the server reports it reached.
+  const limitReached = limitHit;
   const setup = !profile.configured || needsSetup;
   const composerDisabled = busy || limitReached || setup;
   const lastAssistant = [...messages].reverse().find(item => item.role === 'assistant');
@@ -53,10 +65,7 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
           <strong>{profile.name}</strong>
           <span><i className="status-dot" />{profile.description}</span>
         </div>
-        <span className={`dz-chat-badge${limitReached ? ' is-warn' : ''}`}>
-          <Icon name={limitReached ? 'lock' : 'bolt'} size={11} />
-          {limitReached ? 'Limit reached' : `${Math.max(0, remainingCount)} of ${profile.messageLimit} left`}
-        </span>
+        <span className="dz-chat-availability"><i />Online</span>
       </header>
 
       <div className="dz-chat-inline-body" ref={scroller} aria-live="polite">
@@ -71,10 +80,10 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
           <div className="dz-chat-setup" role="status">
             <Icon name="lock" size={15} />
             <div>
-              <strong>The assistant is not connected yet.</strong>
+              <strong>Devzard AI is warming up.</strong>
               <p>
-                An admin can paste an OpenAI-compatible key in <a href="/admin/chatbot">Admin → Devzard AI</a>.
-                Until then: <a href={`mailto:${profile.contactEmail}`}>{profile.contactEmail}</a>.
+                It will be back in a moment. In the meantime, <a href={`mailto:${profile.contactEmail}`}>email the team</a>
+                {' '}or <a href="/#contact">tell us about the project</a>.
               </p>
             </div>
           </div>
@@ -105,19 +114,17 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
         )}
 
         {!compact && lastAssistant && !busy && (
-          <p className="dz-chat-inline-foot"><i className="status-dot" />Saved to your conversation · {profile.windowHours} h window</p>
+          <p className="dz-chat-inline-foot"><i className="status-dot" />Saved to your conversation</p>
         )}
 
         {limitReached && (
           <div className="dz-chat-limit" role="status">
-            <Icon name="lock" size={15} />
+            <Icon name="spark" size={15} />
             <div>
-              <strong>That's {profile.messageLimit} messages for now.</strong>
-              <p>
-                Every visitor gets {profile.messageLimit} messages per {profile.windowHours} hours{resetAt ? ` — yours resets in about ${Math.max(1, Math.round((new Date(resetAt).getTime() - Date.now()) / 60000))} min` : ''}.
-              </p>
+              <strong>Thanks for the conversation.</strong>
+              <p>The team picks it up from here. Want a real answer sooner?</p>
               <p className="dz-chat-limit-cta">
-                Want a real answer today? <a href={`mailto:${profile.contactEmail}?subject=${encodeURIComponent('Project inquiry from the Devzard chat')}`}>Email {profile.contactEmail}</a> or <a href="/#contact">start a project</a>.
+                <a href={`mailto:${profile.contactEmail}?subject=${encodeURIComponent('Project inquiry from the Devzard chat')}`}>Email {profile.contactEmail}</a> or <a href="/#contact">start a project</a>.
               </p>
             </div>
           </div>
@@ -138,7 +145,7 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
             }
           }}
           rows={1}
-          placeholder={setup ? 'Waiting for the API key' : limitReached ? 'Message limit reached' : 'What are you building?'}
+          placeholder={setup ? 'Chat is offline right now' : limitReached ? 'Thanks — the team will follow up' : 'What are you building?'}
           aria-label="Message the assistant"
           disabled={composerDisabled}
         />
@@ -146,8 +153,8 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
       </form>
 
       <footer className="dz-chat-inline-footer">
-        <span><i className="status-dot" />Powered by Devzard AI</span>
-        <span>{restored ? 'History saved' : `${profile.messageLimit} messages / ${profile.windowHours}h`}</span>
+        <span><i className="status-dot" />Devzard AI</span>
+        <span>{restored ? 'Conversation saved' : 'AI assistant'}</span>
       </footer>
     </section>
   );

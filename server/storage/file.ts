@@ -27,11 +27,30 @@ async function atomicWrite(file: string, data: string) {
   await rename(temp, file);
 }
 
+// Vercel's serverless filesystem is read-only (EROFS). Treat an unwritable
+// disk as "no local cache" instead of failing: the database is the source of
+// truth there, and a thrown write must never take the API down.
+let diskWritable: boolean | null = null;
+
+async function safeWrite(file: string, data: string): Promise<void> {
+  if (diskWritable === false) return;
+  try {
+    await atomicWrite(file, data);
+    diskWritable = true;
+  } catch (error) {
+    diskWritable = false;
+    console.warn(`[devzard] local cache unavailable (${(error as NodeJS.ErrnoException).code ?? 'error'}); continuing without it.`);
+  }
+}
+
 export class FileStorage implements Storage {
   async init() {
-    await mkdir(root, { recursive: true });
-    try { await readFile(contentFile, 'utf8'); }
-    catch { await atomicWrite(contentFile, JSON.stringify({ ...SEED, updatedAt: new Date().toISOString() }, null, 2)); }
+    try {
+      await mkdir(root, { recursive: true });
+      await readFile(contentFile, 'utf8');
+    } catch {
+      await safeWrite(contentFile, JSON.stringify({ ...SEED, updatedAt: new Date().toISOString() }, null, 2));
+    }
   }
 
   async ping(): Promise<boolean> {
@@ -47,9 +66,10 @@ export class FileStorage implements Storage {
     return { ...SEED, updatedAt: new Date().toISOString() };
   }
 
-  writeContent(content: unknown): Promise<CmsContent> {
+  async writeContent(content: unknown): Promise<CmsContent> {
     const checked = contentSchema.parse({ ...(content as object), updatedAt: new Date().toISOString() });
-    return queued(() => atomicWrite(contentFile, JSON.stringify(checked, null, 2))).then(() => checked as unknown as CmsContent);
+    await queued(() => safeWrite(contentFile, JSON.stringify(checked, null, 2)));
+    return checked as unknown as CmsContent;
   }
 
   async readAuth(): Promise<AuthRecord | null> {
@@ -58,7 +78,7 @@ export class FileStorage implements Storage {
   }
 
   writeAuth(record: AuthRecord): Promise<void> {
-    return queued(() => atomicWrite(authFile, JSON.stringify(record)));
+    return queued(() => safeWrite(authFile, JSON.stringify(record)));
   }
 
   async readSessions(): Promise<SessionRecord[]> {
@@ -94,7 +114,7 @@ export class FileStorage implements Storage {
 
   async saveMedia(record: MediaRecord): Promise<void> {
     const all = await this.readMedia();
-    await queued(() => atomicWrite(mediaFile, JSON.stringify([...all.filter(item => item.id !== record.id), record])));
+    await queued(() => safeWrite(mediaFile, JSON.stringify([...all.filter(item => item.id !== record.id), record])));
   }
 
   async getMedia(id: string): Promise<MediaRecord | null> {
@@ -103,7 +123,7 @@ export class FileStorage implements Storage {
 
   async deleteMedia(id: string): Promise<void> {
     const all = await this.readMedia();
-    await queued(() => atomicWrite(mediaFile, JSON.stringify(all.filter(item => item.id !== id))));
+    await queued(() => safeWrite(mediaFile, JSON.stringify(all.filter(item => item.id !== id))));
   }
 
   async readChatSettings(): Promise<string | null> {
@@ -112,7 +132,7 @@ export class FileStorage implements Storage {
   }
 
   writeChatSettings(value: string): Promise<void> {
-    return queued(() => atomicWrite(chatSettingsFile, value));
+    return queued(() => safeWrite(chatSettingsFile, value));
   }
 
   async readChatConversations(limit = 200): Promise<ChatConversation[]> {
@@ -123,6 +143,6 @@ export class FileStorage implements Storage {
   }
 
   writeChatConversations(conversations: ChatConversation[]): Promise<void> {
-    return queued(() => atomicWrite(chatInboxFile, JSON.stringify(conversations.slice(0, 300))));
+    return queued(() => safeWrite(chatInboxFile, JSON.stringify(conversations.slice(0, 300))));
   }
 }
