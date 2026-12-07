@@ -11,6 +11,7 @@ import { Icon, SectionLabel } from '../components/ui';
  * which matters on a phone where the page's own panel is below the fold.
  */
 const PRODUCT_PAGES: Record<string, string> = { 'PRODUCT_002': '/products/devzard-chatbot' };
+const productDetailHref = (id: string) => PRODUCT_PAGES[id] || `/products/detail/${encodeURIComponent(id)}`;
 const PRODUCT_DEMOS: Record<string, string> = { 'PRODUCT_002': '/products/devzard-chatbot?chat=1' };
 /** Products you can use now, whatever their rollout status says. */
 const LIVE_DEMOS = new Set(['PRODUCT_002']);
@@ -40,15 +41,16 @@ export default function ProductsPage() {
         <div className="products-grid">
           {products.map(product => (
             <article className="product-card" key={product.id}>
-              {imageUrl(product.imageId) && <img className="product-card-image" src={imageUrl(product.imageId)} alt="" />}
+              {imageUrl(product.imageId) && <SiteLink className="product-card-image-link" href={productDetailHref(product.id)} aria-label={`Learn about ${product.name}`}><img className="product-card-image" src={imageUrl(product.imageId)} alt="" /></SiteLink>}
               <div className="product-card-top">
                 <span className="mono">{product.category || product.id}</span>
                 <span className="product-status"><i className="status-dot" />{labels[product.status] || product.status}</span>
               </div>
-              <h2>{product.name}</h2>
+              <h2><SiteLink href={productDetailHref(product.id)}>{product.name}<Icon name="arrow" size={15} /></SiteLink></h2>
               <p>{product.description}</p>
               {product.pricing && <p className="product-price">{product.pricing}</p>}
               <div className="product-card-actions">
+                <SiteLink className="text-link" href={productDetailHref(product.id)}>Learn about this product<Icon name="arrow" size={14} /></SiteLink>
                 {product.status === 'available' && product.productUrl && (product.productUrl.startsWith('/') ? <SiteLink className="text-link" href={product.productUrl}>Visit product<Icon name="arrow" size={14} /></SiteLink> : <a className="text-link" href={product.productUrl} target="_blank" rel="noopener noreferrer">Visit product<Icon name="external" size={14} /></a>)}
                 {PRODUCT_PAGES[product.id] ? (
                   <SiteLink className="text-link" href={PRODUCT_DEMOS[product.id] || PRODUCT_PAGES[product.id]}>Try the live demo<Icon name="arrow" size={14} /></SiteLink>

@@ -10,7 +10,7 @@ function buildMediaMap(content: CmsContent): Record<string, string> {
   const map: Record<string, string> = {};
   const add = (id: string | undefined, url: string | undefined) => { if (id && url) map[id] = url; };
   content.projects.forEach(item => add(item.coverImageId, item.coverImageUrl));
-  content.products.forEach(item => add(item.imageId, item.imageUrl));
+  content.products.forEach(item => { add(item.imageId, item.imageUrl); (item.galleryImageIds || []).forEach((id, index) => add(id, item.galleryImageUrls?.[index])); });
   content.team.forEach(item => add(item.imageId, item.imageUrl));
   content.testimonials.forEach(item => { add(item.imageId, item.imageUrl); add(item.logoId, item.logoUrl); });
   add(content.settings.logoImageId, content.settings.logoImageUrl);

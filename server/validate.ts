@@ -28,7 +28,7 @@ export const projectSchema = z.object({
 });
 
 export const productSchema = z.object({
-  id, name: short, description: medium, imageId: z.string().max(80), category: short,
+  id, name: short, description: medium, imageId: z.string().max(80), galleryImageIds: z.array(z.string().max(80)).max(5).optional(), category: short,
   status: z.enum(['coming_soon', 'available', 'maintenance', 'archived']), pricing: short,
   demoUrl: httpUrl, productUrl: httpUrl, featured: z.boolean(), published: z.boolean(), order: z.number().int().min(0).max(9999),
 });

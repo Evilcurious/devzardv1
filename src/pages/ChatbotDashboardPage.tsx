@@ -2,6 +2,7 @@ import { useContent } from '../cms/context';
 import { SiteLink } from '../lib/navigation';
 import { ChatPanel } from '../components/ChatPanel';
 import { Icon, Reveal, SectionLabel } from '../components/ui';
+import { ProductGallery } from '../components/ProductGallery';
 
 /**
  * Devzard Chatbot — the product page.
@@ -65,6 +66,8 @@ export default function ChatbotDashboardPage() {
           </div>
         </div>
       </div>
+
+      {content.products.find(product => product.id === 'PRODUCT_002') && <div className="container chatbot-product-gallery"><ProductGallery product={content.products.find(product => product.id === 'PRODUCT_002')!} /></div>}
 
       {/* The live chat, front and centre: talk to Devzard AI about the product. */}
       <div className="container chatbot-live-wrap">

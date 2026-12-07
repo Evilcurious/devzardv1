@@ -30,6 +30,9 @@ export interface CmsProduct {
   description: string;
   imageId: string;
   imageUrl?: string;
+  /** Optional editorial gallery shown as stacked cards on the product detail page. */
+  galleryImageIds?: string[];
+  galleryImageUrls?: string[];
   category: string;
   status: ProductStatus;
   pricing: string;

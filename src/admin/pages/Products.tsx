@@ -6,7 +6,7 @@ import { Badge, Confirm, Empty, Field, Guard, ImagePicker, SaveBar, SearchBox, S
 import { Icon } from '../../components/ui';
 
 function blank(): CmsProduct {
-  return { id: crypto.randomUUID(), name: '', description: '', imageId: '', category: '', status: 'coming_soon', pricing: '', demoUrl: '', productUrl: '', featured: false, published: false, order: 0 };
+  return { id: crypto.randomUUID(), name: '', description: '', imageId: '', galleryImageIds: [], category: '', status: 'coming_soon', pricing: '', demoUrl: '', productUrl: '', featured: false, published: false, order: 0 };
 }
 
 export default function ProductsAdmin({ path }: { path: string }) {
@@ -19,6 +19,7 @@ export default function ProductsAdmin({ path }: { path: string }) {
   const [draft, setDraft] = useState<CmsProduct | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const galleryIds = draft?.galleryImageIds || [];
   useEffect(() => {
     if (editingId === 'new') setDraft(blank());
     else setDraft(source ? { ...source } : null);
@@ -56,6 +57,11 @@ export default function ProductsAdmin({ path }: { path: string }) {
           <Field label="Description"><TextArea rows={5} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} /></Field>
           <div className="admin-inline"><Toggle checked={draft.published} onChange={published => setDraft({ ...draft, published })} label="Published" /><Toggle checked={draft.featured} onChange={featured => setDraft({ ...draft, featured })} label="Featured" /></div>
           <ImagePicker label="Product image" url={imageUrl(draft.imageId)} onUpload={async file => { const id = await uploadImage(file); if (draft.imageId) await removeImage(draft.imageId); setDraft({ ...draft, imageId: id }); }} onRemove={async () => { if (draft.imageId) await removeImage(draft.imageId); setDraft({ ...draft, imageId: '' }); }} />
+          <div className="product-gallery-admin">
+            <div className="admin-field-head"><strong>Product detail gallery</strong><span className="admin-hint">Add up to 5 images. They appear as animated stacked cards on the product detail page.</span></div>
+            {galleryIds.map((id, index) => <ImagePicker key={`${index}-${id}`} label={`Gallery image ${index + 1}`} url={imageUrl(id)} onUpload={async file => { const uploadedId = await uploadImage(file); const next = [...galleryIds]; next[index] = uploadedId; setDraft({ ...draft, galleryImageIds: next }); }} onRemove={async () => { if (id) await removeImage(id); setDraft({ ...draft, galleryImageIds: galleryIds.filter((_, i) => i !== index) }); }} />)}
+            {galleryIds.length < 5 && <button type="button" className="admin-btn ghost" onClick={() => setDraft({ ...draft, galleryImageIds: [...galleryIds, ''] })}>Add gallery image ({galleryIds.length}/5)</button>}
+          </div>
           <SaveBar dirty={dirty} saving={saving} onSave={save} error={error} />
           {toast && <Toast message={toast} onDone={() => setToast('')} />}
         </div>

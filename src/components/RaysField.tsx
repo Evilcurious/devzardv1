@@ -46,7 +46,7 @@ export function RaysField() {
           float dy=max(uv.y+.02,.025);
           float angle=atan(dx,dy);
           float dist=length(vec2(dx,dy));
-          float spread=1.0-smoothstep(.05,.75,abs(dx));
+          float spread=1.0-smoothstep(.03,1.25,abs(dx));
           float rays=0.0;
           for(int i=0;i<8;i++){
             float fi=float(i);
