@@ -92912,8 +92912,15 @@ async function readChatConfig() {
   const raw = await getStorage().readChatSettings().catch(() => null);
   if (!raw) return { ...DEFAULT_CHAT_CONFIG };
   try {
-    const parsed = chatConfigSchema.safeParse({ ...DEFAULT_CHAT_CONFIG, ...JSON.parse(raw), updatedAt: "" });
-    return parsed.success ? parsed.data : { ...DEFAULT_CHAT_CONFIG };
+    const incoming = { ...DEFAULT_CHAT_CONFIG, ...JSON.parse(raw), updatedAt: "" };
+    const parsed = chatConfigSchema.safeParse(incoming);
+    if (parsed.success) return parsed.data;
+    const fallbackModel = PROVIDER_PRESETS[incoming.provider]?.model || "";
+    if (fallbackModel && incoming.model !== fallbackModel) {
+      const repaired = chatConfigSchema.safeParse({ ...incoming, model: fallbackModel });
+      if (repaired.success) return repaired.data;
+    }
+    return { ...DEFAULT_CHAT_CONFIG };
   } catch {
     return { ...DEFAULT_CHAT_CONFIG };
   }
@@ -93026,9 +93033,11 @@ async function listProviderModels(config2) {
       if (!id2) continue;
       if (item.capabilities && item.capabilities.chat === false) continue;
       if (typeof item.type === "string" && /embed|moderation|image/i.test(item.type)) continue;
-      models.push(id2);
+      const label = typeof item.name === "string" && item.name !== id2 ? item.name : id2;
+      models.push({ id: id2, label });
     }
-    const unique = [...new Set(models)].sort((a2, b2) => a2.localeCompare(b2));
+    const seen = /* @__PURE__ */ new Set();
+    const unique = models.filter((item) => seen.has(item.id) ? false : (seen.add(item.id), true)).sort((a2, b2) => a2.id.localeCompare(b2.id));
     if (!unique.length) return { ok: false, models: [], text: "The provider answered, but it did not list any models. Type the model id instead." };
     return { ok: true, models: unique, text: `${unique.length} models available.` };
   } catch (error62) {
@@ -93077,7 +93086,7 @@ function windowResetAt(messages, hours) {
   const oldest = Math.min(...inside.map((message) => new Date(message.time).getTime()));
   return new Date(oldest + hours * 3600 * 1e3).toISOString();
 }
-var MASK, PROVIDER_PRESETS, knowledgeItem, chatConfigSchema, DEFAULT_CHAT_CONFIG, MAX_STORED_CONVERSATIONS;
+var MASK, PROVIDER_PRESETS, modelId, knowledgeItem, chatConfigSchema, DEFAULT_CHAT_CONFIG, MAX_STORED_CONVERSATIONS;
 var init_chatbot = __esm({
   "server/chatbot.ts"() {
     "use strict";
@@ -93091,6 +93100,9 @@ var init_chatbot = __esm({
       together: { baseUrl: "https://api.together.xyz/v1", model: "meta-llama/Llama-3.3-70B-Instruct-Turbo", label: "Together AI" },
       custom: { baseUrl: "", model: "", label: "Custom (OpenAI-compatible)" }
     };
+    modelId = external_exports.string().max(120).refine((value) => !/\s|[()]/.test(value), {
+      message: "Use the model id from the provider (e.g. openai/gpt-4o-mini), not the display name."
+    });
     knowledgeItem = external_exports.object({
       title: external_exports.string().max(120),
       content: external_exports.string().max(2e3)
@@ -93104,7 +93116,7 @@ var init_chatbot = __esm({
       knowledge: external_exports.array(knowledgeItem).max(24),
       provider: external_exports.enum(["openai", "openrouter", "groq", "together", "custom"]),
       baseUrl: external_exports.string().max(300),
-      model: external_exports.string().max(120),
+      model: modelId,
       apiKey: external_exports.string().max(400),
       temperature: external_exports.number().min(0).max(2),
       maxTokens: external_exports.number().int().min(64).max(4e3),

@@ -17,10 +17,13 @@ const PROVIDER_OPTIONS: Preset[] = [
 /** How long to wait after the last keystroke before asking the provider. */
 const MODEL_LOOKUP_DELAY = 700;
 
-/** Keep the id if it is in the list; otherwise fall back to the first model. */
-function pickModel(models: string[], current: string) {
-  if (current && models.includes(current)) return current;
-  return models[0] || current;
+/**
+ * Pick a model id. Only ids are ever stored: a provider's display name is a
+ * label for the dropdown, never a value sent to the API.
+ */
+function pickModel(models: { id: string }[], current: string) {
+  if (current && models.some(item => item.id === current)) return current;
+  return models[0]?.id || current;
 }
 
 function timeAgo(iso: string) {
@@ -45,7 +48,7 @@ export default function ChatbotAdminPage() {
   const [toast, setToast] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   const [revealKey, setRevealKey] = useState(false);
-  const [models, setModels] = useState<string[]>([]);
+  const [models, setModels] = useState<{ id: string; label: string }[]>([]);
   const [modelsState, setModelsState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [modelsNote, setModelsNote] = useState('');
   // The lookup runs from the admin screen, so a key already saved on the
@@ -132,7 +135,7 @@ export default function ChatbotAdminPage() {
       setModelsNote('');
       api.chatModels(config)
         .then(result => {
-          const reply = result as { ok: boolean; models: string[]; text: string };
+          const reply = result as { ok: boolean; models: { id: string; label: string }[]; text: string };
           if (!reply.ok || !reply.models.length) {
             setModelsState('error');
             setModelsNote(reply.text || 'The provider did not list any models.');
@@ -187,28 +190,42 @@ export default function ChatbotAdminPage() {
                 {PROVIDER_OPTIONS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
               </Select>
             </Field>
-            <label className="admin-field admin-model-field">
+            <div className="admin-field admin-model-field">
               <span>
                 Model
                 <small>
                   {modelsState === 'loading' ? 'Asking the provider for its models…'
                     : modelsState === 'done' ? modelsNote
-                    : modelsState === 'error' ? 'List unavailable — type the id'
+                    : modelsState === 'error' ? 'List unavailable — type the model id'
                     : 'Paste a key and the list loads itself'}
                 </small>
               </span>
               <div className="admin-model-input">
-                <TextInput
-                  value={config.model}
-                  list="admin-chat-models"
-                  placeholder="gpt-4o-mini"
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={event => setConfig({ ...config, model: event.target.value })}
-                />
-                <datalist id="admin-chat-models">
-                  {models.map(id => <option key={id} value={id} />)}
-                </datalist>
+                {models.length > 0 ? (
+                  <Select
+                    value={models.some(item => item.id === config.model) ? config.model : ''}
+                    onChange={event => setConfig({ ...config, model: event.target.value })}
+                  >
+                    {/* A saved value that is not in the list stays visible and
+                        selectable, so a working config is never silently lost. */}
+                    {!models.some(item => item.id === config.model) && (
+                      <option value="">{config.model ? `Current: ${config.model}` : 'Choose a model…'}</option>
+                    )}
+                    {models.map(item => (
+                      <option key={item.id} value={item.id}>
+                        {item.label === item.id ? item.id : `${item.label} — ${item.id}`}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <TextInput
+                    value={config.model}
+                    placeholder="gpt-4o-mini"
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={event => setConfig({ ...config, model: event.target.value })}
+                  />
+                )}
                 {modelsState === 'loading' && <span className="admin-model-spin" aria-hidden="true" />}
                 {keyReady && config.baseUrl && (
                   <button
@@ -220,7 +237,6 @@ export default function ChatbotAdminPage() {
                       lastLookup.current = '';
                       setModelsState('idle');
                       setModelsNote('');
-                      // Toggle a dependency so the lookup effect runs again.
                       setConfig(current => (current ? { ...current } : current));
                     }}
                   >
@@ -228,23 +244,13 @@ export default function ChatbotAdminPage() {
                   </button>
                 )}
               </div>
-              {modelsState === 'done' && (
-                <span className="admin-model-picks">
-                  {models.slice(0, 6).map(id => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`admin-model-pick${id === config.model ? ' is-active' : ''}`}
-                      onClick={() => setConfig({ ...config, model: id })}
-                    >
-                      {id}
-                    </button>
-                  ))}
-                  {models.length > 6 && <span className="admin-model-more">+{models.length - 6} more in the list</span>}
-                </span>
+              {models.length === 0 && (
+                <em className="admin-model-hint">
+                  The exact id the provider expects, e.g. <code>openai/gpt-4o-mini</code> — not the model's display name.
+                </em>
               )}
               {modelsState === 'error' && modelsNote && <em className="admin-model-error">{modelsNote}</em>}
-            </label>
+            </div>
           </div>
           <Field label="Base URL" hint="Anything that speaks POST /chat/completions">
             <TextInput value={config.baseUrl} placeholder="https://api.openai.com/v1" onChange={event => setConfig({ ...config, baseUrl: event.target.value })} />

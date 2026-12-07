@@ -21,6 +21,16 @@ export const PROVIDER_PRESETS = {
 } as const;
 export type ProviderPreset = keyof typeof PROVIDER_PRESETS;
 
+/**
+ * A model id as the API expects it. Spaces and parentheses are the giveaway
+ * that a human paste of the provider's display name slipped in — those
+ * endpoints only accept the slug (e.g. `openai/gpt-4o-mini`), so rejecting the
+ * name here turns a confusing 400 at chat time into a clear message now.
+ */
+const modelId = z.string().max(120).refine(value => !/\s|[()]/.test(value), {
+  message: 'Use the model id from the provider (e.g. openai/gpt-4o-mini), not the display name.',
+});
+
 const knowledgeItem = z.object({
   title: z.string().max(120),
   content: z.string().max(2000),
@@ -35,7 +45,7 @@ export const chatConfigSchema = z.object({
   knowledge: z.array(knowledgeItem).max(24),
   provider: z.enum(['openai', 'openrouter', 'groq', 'together', 'custom']),
   baseUrl: z.string().max(300),
-  model: z.string().max(120),
+  model: modelId,
   apiKey: z.string().max(400),
   temperature: z.number().min(0).max(2),
   maxTokens: z.number().int().min(64).max(4000),
@@ -107,8 +117,18 @@ export async function readChatConfig(): Promise<ChatConfig> {
   const raw = await getStorage().readChatSettings().catch(() => null);
   if (!raw) return { ...DEFAULT_CHAT_CONFIG };
   try {
-    const parsed = chatConfigSchema.safeParse({ ...DEFAULT_CHAT_CONFIG, ...(JSON.parse(raw) as object), updatedAt: '' });
-    return parsed.success ? parsed.data : { ...DEFAULT_CHAT_CONFIG };
+    const incoming = { ...DEFAULT_CHAT_CONFIG, ...(JSON.parse(raw) as object), updatedAt: '' };
+    const parsed = chatConfigSchema.safeParse(incoming);
+    if (parsed.success) return parsed.data;
+    // One bad field must not throw away a saved key and the operator's copy.
+    // The known case is a model saved as the provider's display name before
+    // the picker existed: repair that, re-validate, and keep everything else.
+    const fallbackModel = PROVIDER_PRESETS[incoming.provider as ProviderPreset]?.model || '';
+    if (fallbackModel && incoming.model !== fallbackModel) {
+      const repaired = chatConfigSchema.safeParse({ ...incoming, model: fallbackModel });
+      if (repaired.success) return repaired.data;
+    }
+    return { ...DEFAULT_CHAT_CONFIG };
   } catch {
     return { ...DEFAULT_CHAT_CONFIG };
   }
@@ -230,7 +250,9 @@ export async function callProvider(config: ChatConfig, messages: Array<{ role: C
  * parser accepts all of them and only keeps chat-capable ids when the provider
  * says what a model is for.
  */
-export async function listProviderModels(config: ChatConfig): Promise<{ ok: boolean; models: string[]; text: string }> {
+export interface ProviderModel { id: string; label: string }
+
+export async function listProviderModels(config: ChatConfig): Promise<{ ok: boolean; models: ProviderModel[]; text: string }> {
   if (!config.apiKey) return { ok: false, models: [], text: 'Add an API key first — the provider needs it to list models.' };
   if (!config.baseUrl) return { ok: false, models: [], text: 'A base URL is required for an OpenAI-compatible provider.' };
   const controller = new AbortController();
@@ -254,7 +276,7 @@ export async function listProviderModels(config: ChatConfig): Promise<{ ok: bool
       return { ok: false, models: [], text: providerError || `The provider returned ${response.status}.` };
     }
     const raw = Array.isArray(payload) ? payload : Array.isArray(payload.data) ? payload.data : Array.isArray(payload.models) ? payload.models : [];
-    const models: string[] = [];
+    const models: ProviderModel[] = [];
     for (const entry of raw) {
       const item = entry as { id?: unknown; name?: unknown; model?: unknown; capabilities?: { chat?: unknown } | null; type?: unknown };
       const id = typeof item.id === 'string' ? item.id : typeof item.model === 'string' ? item.model : typeof item.name === 'string' && !/\s/.test(item.name) ? item.name : '';
@@ -262,9 +284,15 @@ export async function listProviderModels(config: ChatConfig): Promise<{ ok: bool
       // OpenRouter marks non-chat models (embeddings, moderation) explicitly.
       if (item.capabilities && item.capabilities.chat === false) continue;
       if (typeof item.type === 'string' && /embed|moderation|image/i.test(item.type)) continue;
-      models.push(id);
+      // The display name is only a label for the picker; the id is what gets
+      // stored and sent to the provider, always.
+      const label = typeof item.name === 'string' && item.name !== id ? item.name : id;
+      models.push({ id, label });
     }
-    const unique = [...new Set(models)].sort((a, b) => a.localeCompare(b));
+    const seen = new Set<string>();
+    const unique = models
+      .filter(item => (seen.has(item.id) ? false : (seen.add(item.id), true)))
+      .sort((a, b) => a.id.localeCompare(b.id));
     if (!unique.length) return { ok: false, models: [], text: 'The provider answered, but it did not list any models. Type the model id instead.' };
     return { ok: true, models: unique, text: `${unique.length} models available.` };
   } catch (error) {
