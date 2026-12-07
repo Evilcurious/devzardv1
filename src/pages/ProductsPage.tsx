@@ -2,9 +2,18 @@ import { useContent } from '../cms/context';
 import { SiteLink } from '../lib/navigation';
 import { Icon, Reveal, SectionLabel } from '../components/ui';
 
-/** Products with a page on this site, rather than an external link. */
+/**
+ * Products with a page on this site, rather than an external link.
+ *
+ * PRODEMO_002 links to the product page itself: that page carries the live
+ * assistant, so "Try the live demo" lands on the chat rather than bouncing the
+ * visitor to the homepage band. ?chat=1 asks the floating widget to open too,
+ * which matters on a phone where the page's own panel is below the fold.
+ */
 const PRODUCT_PAGES: Record<string, string> = { 'PRODUCT_002': '/products/devzard-chatbot' };
-const PRODUCT_DEMOS: Record<string, string> = { 'PRODUCT_002': '/?chat=1#chatbot' };
+const PRODUCT_DEMOS: Record<string, string> = { 'PRODUCT_002': '/products/devzard-chatbot?chat=1' };
+/** Products you can use now, whatever their rollout status says. */
+const LIVE_DEMOS = new Set(['PRODUCT_002']);
 
 const labels: Record<string, string> = {
   coming_soon: 'COMING SOON',
@@ -40,9 +49,14 @@ export default function ProductsPage() {
               <p>{product.description}</p>
               {product.pricing && <p className="product-price">{product.pricing}</p>}
               {product.status === 'available' && product.productUrl && <a className="text-link" href={product.productUrl} target="_blank" rel="noopener noreferrer">Visit product<Icon name="external" size={14} /></a>}
-              {PRODUCT_PAGES[product.id] && <SiteLink className="text-link" href={PRODUCT_PAGES[product.id]}>Open the product dashboard<Icon name="arrow" size={14} /></SiteLink>}
-              {(PRODUCT_DEMOS[product.id] || (!PRODUCT_PAGES[product.id] && product.demoUrl)) && <a className="text-link" href={PRODUCT_DEMOS[product.id] || product.demoUrl} target={PRODUCT_DEMOS[product.id] ? undefined : '_blank'} rel="noopener noreferrer">Try the live demo<Icon name="arrow" size={14} /></a>}
-              <span className="product-card-meta mono">{product.status === 'available' ? 'AVAILABLE' : 'NO PUBLIC BETA / DETAILS ON REQUEST'}</span>
+              {PRODUCT_PAGES[product.id] ? (
+                <SiteLink className="text-link" href={PRODUCT_DEMOS[product.id] || PRODUCT_PAGES[product.id]}>Try the live demo<Icon name="arrow" size={14} /></SiteLink>
+              ) : product.demoUrl ? (
+                <a className="text-link" href={product.demoUrl} target="_blank" rel="noopener noreferrer">Try the live demo<Icon name="arrow" size={14} /></a>
+              ) : null}
+              <span className="product-card-meta mono">
+                {product.status === 'available' ? 'AVAILABLE' : LIVE_DEMOS.has(product.id) ? 'LIVE DEMO · TALK TO IT' : 'NO PUBLIC BETA / DETAILS ON REQUEST'}
+              </span>
             </Reveal>
           ))}
         </div>

@@ -6,25 +6,34 @@ import { Icon } from './ui';
  * Devzard AI — the floating assistant.
  *
  * The conversation lives in Postgres, keyed by an httpOnly visitor cookie, so
- * the 3-messages-per-24-hours limit cannot be reset by clearing a local
- * counter — and the transcript comes back after a reload or a return visit.
- * It shares the useChat engine with the inline panel, so both surfaces always
- * show the same conversation. The widget never receives the API key, the
- * model or the provider.
+ * the message allowance cannot be reset by clearing a local counter — and the
+ * transcript comes back after a reload or a return visit. It shares the
+ * useChat engine with the inline panel, so both surfaces always show the same
+ * conversation.
+ *
+ * The widget is a button until the visitor asks for it: it opens on a click of
+ * the floating action button (or a "chat=1" deep link) and never on page load,
+ * so it cannot cover the page's own content when a page already has a chat on
+ * it. It closes on Escape, the close control, or a click outside the panel.
  */
 
 type Phase = 'closed' | 'open';
 
-export function ChatWidget() {
-  const [phase, setPhase] = useState<Phase>('open');
+export function ChatWidget({ openSignal = 0 }: { openSignal?: number }) {
+  const [phase, setPhase] = useState<Phase>('closed');
   const [nudge, setNudge] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   const open = useCallback(() => {
     document.querySelectorAll('dialog[open]').forEach(dialog => (dialog as HTMLDialogElement).close());
     setPhase('open');
   }, []);
+
+  // The homepage band's "open the chat" link bumps the signal; it must open,
+  // not close, even if the visitor already has the panel open.
+  useEffect(() => { if (openSignal > 0) open(); }, [openSignal, open]);
 
   const chat = useChat(open);
   const { profile, messages, input, setInput, busy, error, limitHit, restored, restoring, needsSetup, send } = chat;
@@ -39,7 +48,11 @@ export function ChatWidget() {
   useEffect(() => {
     if (phase !== 'open') return;
     setNudge(false);
-    const timer = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 240);
+    // Only take focus if the visitor has not already moved on to something else
+    // (a tap elsewhere closes the panel; this also covers a fast tab-out).
+    const timer = window.setTimeout(() => {
+      if (panelRef.current && !panelRef.current.contains(document.activeElement)) inputRef.current?.focus({ preventScroll: true });
+    }, 240);
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setPhase('closed'); };
     window.addEventListener('keydown', onKey);
     return () => { window.clearTimeout(timer); window.removeEventListener('keydown', onKey); };
@@ -49,6 +62,22 @@ export function ChatWidget() {
     const node = scroller.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [messages, busy, phase]);
+
+  // A click anywhere outside the panel and its button closes the chat — the
+  // usual behaviour of a floating assistant, and the quickest way back to the
+  // page underneath. Clicks on the button itself are its own toggle.
+  useEffect(() => {
+    if (phase !== 'open') return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (panelRef.current?.contains(target)) return;
+      if ((target as Element).closest?.('.dz-chat-fab, .dz-chat-nudge')) return;
+      setPhase('closed');
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [phase]);
 
   // Reopening the panel picks up anything sent in the inline chat meanwhile.
   const wasOpen = useRef(phase === 'open');
@@ -87,7 +116,7 @@ export function ChatWidget() {
       </button>
 
       {phase === 'open' && (
-        <section className="dz-chat-panel" aria-label={`${profile.name} chat`}>
+        <section className="dz-chat-panel" aria-label={`${profile.name} chat`} ref={panelRef}>
           <header className="dz-chat-head">
             <span className="dz-chat-avatar" aria-hidden="true"><Icon name="spark" size={15} /></span>
             <div>

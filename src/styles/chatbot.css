@@ -280,6 +280,9 @@
   display: inline-flex; align-items: center; gap: 7px;
   font-size: 10.5px; color: #8fb8be;
   transition: color .2s, gap .2s;
+  /* It is a button (it opens the floating chat), not a link. */
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font-family: inherit; letter-spacing: inherit;
 }
 .chatbot-band-more:hover { color: var(--accent); gap: 10px; }
 

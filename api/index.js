@@ -61065,7 +61065,7 @@ var init_seed = __esm({
         {
           id: "PRODUCT_002",
           name: "Devzard Chatbot",
-          description: "An AI assistant for your website, like ChatGPT trained on your business. It answers visitors instantly, qualifies them in a few questions and hands the good conversations to your team.",
+          description: "An AI assistant for your website, like ChatGPT trained on your business. It answers visitors instantly, qualifies them in a few questions and hands the good conversations to your team. Live on this site \u2014 talk to it.",
           imageId: "",
           category: "AI",
           status: "coming_soon",
@@ -92999,6 +92999,45 @@ async function callProvider(config2, messages) {
     clearTimeout(timer);
   }
 }
+async function listProviderModels(config2) {
+  if (!config2.apiKey) return { ok: false, models: [], text: "Add an API key first \u2014 the provider needs it to list models." };
+  if (!config2.baseUrl) return { ok: false, models: [], text: "A base URL is required for an OpenAI-compatible provider." };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2e4);
+  try {
+    const response = await fetch(`${config2.baseUrl.replace(/\/+$/, "")}/models`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${config2.apiKey}`,
+        ...config2.provider === "openrouter" ? { "HTTP-Referer": "https://devzard.com", "X-Title": "Devzard website chat" } : {}
+      },
+      signal: controller.signal
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const providerError = typeof payload.error === "string" ? payload.error : payload.error?.message;
+      return { ok: false, models: [], text: providerError || `The provider returned ${response.status}.` };
+    }
+    const raw = Array.isArray(payload) ? payload : Array.isArray(payload.data) ? payload.data : Array.isArray(payload.models) ? payload.models : [];
+    const models = [];
+    for (const entry of raw) {
+      const item = entry;
+      const id2 = typeof item.id === "string" ? item.id : typeof item.model === "string" ? item.model : typeof item.name === "string" && !/\s/.test(item.name) ? item.name : "";
+      if (!id2) continue;
+      if (item.capabilities && item.capabilities.chat === false) continue;
+      if (typeof item.type === "string" && /embed|moderation|image/i.test(item.type)) continue;
+      models.push(id2);
+    }
+    const unique = [...new Set(models)].sort((a2, b2) => a2.localeCompare(b2));
+    if (!unique.length) return { ok: false, models: [], text: "The provider answered, but it did not list any models. Type the model id instead." };
+    return { ok: true, models: unique, text: `${unique.length} models available.` };
+  } catch (error62) {
+    const message = error62.name === "AbortError" ? "The provider took too long to list its models." : `Could not reach the provider: ${error62.message}`;
+    return { ok: false, models: [], text: message };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 async function probeProvider(config2) {
   if (!config2.apiKey) return { ok: false, text: "Add an API key first \u2014 the provider needs it to answer." };
   if (!config2.baseUrl || !config2.model) return { ok: false, text: "A base URL and a model are required for an OpenAI-compatible provider." };
@@ -93584,6 +93623,17 @@ function createApp(options = {}) {
       res.json(result);
     } catch (error62) {
       fail(res, 500, error62.message || "The connection test failed.");
+    }
+  });
+  app.post("/api/admin/chat/models", writeLimit, requireAdmin, async (req, res) => {
+    try {
+      const stored = await readChatConfig();
+      const incoming = { ...DEFAULT_CHAT_CONFIG, ...req.body.config };
+      const merged = mergeSecret(incoming, stored);
+      const result = await listProviderModels(merged);
+      res.json(result);
+    } catch (error62) {
+      fail(res, 500, error62.message || "Could not list the models.");
     }
   });
   app.delete("/api/admin/chat/conversations/:id", writeLimit, requireAdmin, async (req, res) => {

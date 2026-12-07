@@ -55,6 +55,7 @@ export const api = {
   chatAdmin: () => request('/api/admin/chat'),
   chatSave: (config: unknown) => request('/api/admin/chat', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) }),
   chatTest: (config: unknown) => request('/api/admin/chat/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ config }) }),
+  chatModels: (config: unknown) => request('/api/admin/chat/models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ config }) }),
   chatDelete: (id: string) => request(`/api/admin/chat/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 

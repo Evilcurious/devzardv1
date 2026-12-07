@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useContent } from '../cms/context';
 import { SiteLink } from '../lib/navigation';
 import { ChatPanel } from '../components/ChatPanel';
@@ -15,16 +14,6 @@ import { Icon, Reveal, SectionLabel } from '../components/ui';
  * here: those are operator settings, documented in the admin panel and the
  * README.
  */
-
-/** `/products` links here; case pages deep-link the live chat with ?chat=1. */
-export function openChatFromQuery() {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('chat') !== '1') return;
-  window.setTimeout(() => document.querySelector<HTMLButtonElement>('.dz-chat-fab')?.click(), 900);
-  params.delete('chat');
-  const query = params.toString();
-  window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
-}
 
 const REASONS = [
   {
@@ -58,7 +47,6 @@ const STEPS = [
 
 export default function ChatbotDashboardPage() {
   const { content } = useContent();
-  useEffect(() => { openChatFromQuery(); }, []);
   return (
     <div className="products-page chatbot-page">
       <div className="cta-grid" aria-hidden="true" />

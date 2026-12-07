@@ -221,6 +221,60 @@ export async function callProvider(config: ChatConfig, messages: Array<{ role: C
   }
 }
 
+/**
+ * List the models an OpenAI-compatible endpoint serves, so the admin can pick
+ * one instead of typing an id from memory. `GET /models` is part of the same
+ * de-facto standard as `/chat/completions`; anything that speaks one speaks the
+ * other. Providers ship this list in several shapes (OpenAI's bare array,
+ * OpenRouter's richer objects, some gateways wrap it in `{data: …}`), so the
+ * parser accepts all of them and only keeps chat-capable ids when the provider
+ * says what a model is for.
+ */
+export async function listProviderModels(config: ChatConfig): Promise<{ ok: boolean; models: string[]; text: string }> {
+  if (!config.apiKey) return { ok: false, models: [], text: 'Add an API key first — the provider needs it to list models.' };
+  if (!config.baseUrl) return { ok: false, models: [], text: 'A base URL is required for an OpenAI-compatible provider.' };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(`${config.baseUrl.replace(/\/+$/, '')}/models`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        ...(config.provider === 'openrouter' ? { 'HTTP-Referer': 'https://devzard.com', 'X-Title': 'Devzard website chat' } : {}),
+      },
+      signal: controller.signal,
+    });
+    const payload = (await response.json().catch(() => ({}))) as {
+      data?: unknown;
+      models?: unknown;
+      error?: { message?: string } | string;
+    };
+    if (!response.ok) {
+      const providerError = typeof payload.error === 'string' ? payload.error : payload.error?.message;
+      return { ok: false, models: [], text: providerError || `The provider returned ${response.status}.` };
+    }
+    const raw = Array.isArray(payload) ? payload : Array.isArray(payload.data) ? payload.data : Array.isArray(payload.models) ? payload.models : [];
+    const models: string[] = [];
+    for (const entry of raw) {
+      const item = entry as { id?: unknown; name?: unknown; model?: unknown; capabilities?: { chat?: unknown } | null; type?: unknown };
+      const id = typeof item.id === 'string' ? item.id : typeof item.model === 'string' ? item.model : typeof item.name === 'string' && !/\s/.test(item.name) ? item.name : '';
+      if (!id) continue;
+      // OpenRouter marks non-chat models (embeddings, moderation) explicitly.
+      if (item.capabilities && item.capabilities.chat === false) continue;
+      if (typeof item.type === 'string' && /embed|moderation|image/i.test(item.type)) continue;
+      models.push(id);
+    }
+    const unique = [...new Set(models)].sort((a, b) => a.localeCompare(b));
+    if (!unique.length) return { ok: false, models: [], text: 'The provider answered, but it did not list any models. Type the model id instead.' };
+    return { ok: true, models: unique, text: `${unique.length} models available.` };
+  } catch (error) {
+    const message = (error as Error).name === 'AbortError' ? 'The provider took too long to list its models.' : `Could not reach the provider: ${(error as Error).message}`;
+    return { ok: false, models: [], text: message };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Test a saved or draft configuration with a short real request. */
 export async function probeProvider(config: ChatConfig): Promise<{ ok: boolean; text: string }> {
   if (!config.apiKey) return { ok: false, text: 'Add an API key first — the provider needs it to answer.' };

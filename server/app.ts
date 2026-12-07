@@ -27,6 +27,7 @@ import {
   messagesInWindow,
   probeProvider,
   publicChatProfile,
+  listProviderModels,
   readChatConfig,
   saveConversation,
   windowResetAt,
@@ -527,6 +528,23 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
       res.json(result);
     } catch (error) {
       fail(res, 500, (error as Error).message || 'The connection test failed.');
+    }
+  });
+
+  /**
+   * Models the current key can use. The admin form calls this the moment a key
+   * (or base URL) is entered, so the operator picks from a real list instead of
+   * guessing an id. A failure is not an error: the field stays free text.
+   */
+  app.post('/api/admin/chat/models', writeLimit, requireAdmin, async (req, res) => {
+    try {
+      const stored = await readChatConfig();
+      const incoming = { ...DEFAULT_CHAT_CONFIG, ...(req.body as { config?: object }).config } as typeof DEFAULT_CHAT_CONFIG;
+      const merged = mergeSecret(incoming, stored);
+      const result = await listProviderModels(merged);
+      res.json(result);
+    } catch (error) {
+      fail(res, 500, (error as Error).message || 'Could not list the models.');
     }
   });
 

@@ -152,3 +152,29 @@
   .admin-chat-inbox { grid-template-columns: 1fr; }
   .admin-chatbot-head-actions { flex-wrap: wrap; }
 }
+
+/* Model picker: the list comes from the provider, the input stays free text. */
+.admin-model-input { position: relative; display: flex; align-items: center; gap: 8px; }
+.admin-model-input .admin-input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; }
+.admin-model-input .admin-btn { flex-shrink: 0; height: 40px; }
+.admin-model-spin { position: absolute; right: 14px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #6cdee824; border-top-color: #6cdee8; animation: admin-model-spin .8s linear infinite; }
+.admin-model-input:has(.admin-btn) .admin-model-spin { right: 62px; }
+@keyframes admin-model-spin { to { transform: rotate(360deg); } }
+.admin-model-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.admin-model-pick {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .02em;
+  color: #b6c5cf;
+  background: #0d1116;
+  border: 1px solid #ffffff16;
+  border-radius: 999px;
+  padding: 4px 9px;
+  cursor: pointer;
+  transition: color .18s, border-color .18s, background .18s;
+}
+.admin-model-pick:hover { color: #dff6f8; border-color: #6cdee855; background: #102025; }
+.admin-model-pick.is-active { color: #06272b; background: #6cdee8; border-color: #6cdee8; }
+.admin-model-more { align-self: center; font-size: 10px; color: #6f7f8b; }
+.admin-model-error { margin-top: 2px; }
+.admin-field.admin-model-field > span { flex-direction: row; }

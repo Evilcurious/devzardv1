@@ -41,7 +41,7 @@ export const SEED: CmsContent = {
     {
       id: 'PRODUCT_002',
       name: 'Devzard Chatbot',
-      description: 'An AI assistant for your website, like ChatGPT trained on your business. It answers visitors instantly, qualifies them in a few questions and hands the good conversations to your team.',
+      description: 'An AI assistant for your website, like ChatGPT trained on your business. It answers visitors instantly, qualifies them in a few questions and hands the good conversations to your team. Live on this site — talk to it.',
       imageId: '',
       category: 'AI',
       status: 'coming_soon',

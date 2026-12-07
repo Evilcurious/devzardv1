@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../cms/client';
 import type { ChatConfig, ChatConversation } from '../../cms/types';
 import { Icon } from '../../components/ui';
@@ -13,6 +13,15 @@ const PROVIDER_OPTIONS: Preset[] = [
   { id: 'together', label: 'Together AI', baseUrl: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
   { id: 'custom', label: 'Custom · OpenAI-compatible', baseUrl: '', model: '' },
 ];
+
+/** How long to wait after the last keystroke before asking the provider. */
+const MODEL_LOOKUP_DELAY = 700;
+
+/** Keep the id if it is in the list; otherwise fall back to the first model. */
+function pickModel(models: string[], current: string) {
+  if (current && models.includes(current)) return current;
+  return models[0] || current;
+}
 
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -36,12 +45,20 @@ export default function ChatbotAdminPage() {
   const [toast, setToast] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   const [revealKey, setRevealKey] = useState(false);
+  const [models, setModels] = useState<string[]>([]);
+  const [modelsState, setModelsState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [modelsNote, setModelsNote] = useState('');
+  // The lookup runs from the admin screen, so a key already saved on the
+  // server also populates the list — no retyping needed.
+  const [hasStoredKey, setHasStoredKey] = useState(false);
+  const lastLookup = useRef('');
 
   const load = async () => {
     try {
       const result = await api.chatAdmin() as { config: ChatConfig; conversations: ChatConversation[] };
       setConfig(result.config);
       setSaved(result.config);
+      setHasStoredKey(Boolean(result.config.hasApiKey));
       setConversations(result.conversations || []);
       setSelected(current => current || result.conversations?.[0]?.id || '');
       setLoadError('');
@@ -96,6 +113,45 @@ export default function ChatbotAdminPage() {
     setTestResult(null);
   };
 
+  /**
+   * Ask the provider which models this key can use.
+   *
+   * Runs when the operator finishes typing a key (or changes the base URL), and
+   * never on every keystroke: the timer is cleared as they type and the same
+   * key + URL pair is not requested twice. If the provider cannot list models,
+   * the field stays editable and the note says why.
+   */
+  const keyReady = Boolean(config?.apiKey && config.apiKey.trim().length >= 8) || hasStoredKey;
+  useEffect(() => {
+    if (!config || !keyReady || !config.baseUrl) return;
+    const signature = `${config.baseUrl}|${config.apiKey}`;
+    if (signature === lastLookup.current) return;
+    const timer = window.setTimeout(() => {
+      lastLookup.current = signature;
+      setModelsState('loading');
+      setModelsNote('');
+      api.chatModels(config)
+        .then(result => {
+          const reply = result as { ok: boolean; models: string[]; text: string };
+          if (!reply.ok || !reply.models.length) {
+            setModelsState('error');
+            setModelsNote(reply.text || 'The provider did not list any models.');
+            return;
+          }
+          setModels(reply.models);
+          setModelsState('done');
+          setModelsNote(`${reply.models.length} models from the provider.`);
+          // Fill an empty or stale model id with a real one straight away.
+          setConfig(current => (current ? { ...current, model: pickModel(reply.models, current.model) } : current));
+        })
+        .catch(error => {
+          setModelsState('error');
+          setModelsNote(error instanceof Error ? error.message : 'Could not list the models.');
+        });
+    }, MODEL_LOOKUP_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [config?.apiKey, config?.baseUrl, keyReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loadError) {
     return (
       <div className="admin-page">
@@ -131,9 +187,64 @@ export default function ChatbotAdminPage() {
                 {PROVIDER_OPTIONS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
               </Select>
             </Field>
-            <Field label="Model" hint="e.g. gpt-4o-mini, openai/gpt-4o-mini">
-              <TextInput value={config.model} placeholder="gpt-4o-mini" onChange={event => setConfig({ ...config, model: event.target.value })} />
-            </Field>
+            <label className="admin-field admin-model-field">
+              <span>
+                Model
+                <small>
+                  {modelsState === 'loading' ? 'Asking the provider for its models…'
+                    : modelsState === 'done' ? modelsNote
+                    : modelsState === 'error' ? 'List unavailable — type the id'
+                    : 'Paste a key and the list loads itself'}
+                </small>
+              </span>
+              <div className="admin-model-input">
+                <TextInput
+                  value={config.model}
+                  list="admin-chat-models"
+                  placeholder="gpt-4o-mini"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={event => setConfig({ ...config, model: event.target.value })}
+                />
+                <datalist id="admin-chat-models">
+                  {models.map(id => <option key={id} value={id} />)}
+                </datalist>
+                {modelsState === 'loading' && <span className="admin-model-spin" aria-hidden="true" />}
+                {keyReady && config.baseUrl && (
+                  <button
+                    type="button"
+                    className="admin-btn ghost small"
+                    aria-label="Refresh the model list"
+                    title="Refresh the model list"
+                    onClick={() => {
+                      lastLookup.current = '';
+                      setModelsState('idle');
+                      setModelsNote('');
+                      // Toggle a dependency so the lookup effect runs again.
+                      setConfig(current => (current ? { ...current } : current));
+                    }}
+                  >
+                    <Icon name="bolt" size={13} />
+                  </button>
+                )}
+              </div>
+              {modelsState === 'done' && (
+                <span className="admin-model-picks">
+                  {models.slice(0, 6).map(id => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`admin-model-pick${id === config.model ? ' is-active' : ''}`}
+                      onClick={() => setConfig({ ...config, model: id })}
+                    >
+                      {id}
+                    </button>
+                  ))}
+                  {models.length > 6 && <span className="admin-model-more">+{models.length - 6} more in the list</span>}
+                </span>
+              )}
+              {modelsState === 'error' && modelsNote && <em className="admin-model-error">{modelsNote}</em>}
+            </label>
           </div>
           <Field label="Base URL" hint="Anything that speaks POST /chat/completions">
             <TextInput value={config.baseUrl} placeholder="https://api.openai.com/v1" onChange={event => setConfig({ ...config, baseUrl: event.target.value })} />

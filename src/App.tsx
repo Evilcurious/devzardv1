@@ -8,7 +8,6 @@ import { Process, Technology, WhyDevzard, FinalCTA, Testimonials } from './compo
 import { ContactForm } from './components/Contact';
 import { ChatWidget } from './components/ChatWidget';
 import { ChatPanel } from './components/ChatPanel';
-import { openChatFromQuery } from './pages/ChatbotDashboardPage';
 import type { Service } from './data/site';
 import { useContent } from './cms/context';
 import { toService } from './cms/public';
@@ -24,7 +23,7 @@ const ChatbotDashboardPage = lazy(() => import('./pages/ChatbotDashboardPage'));
 const ResourcePage = lazy(() => import('./pages/ResourcePage'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
-function ChatbotBand() {
+function ChatbotBand({ onOpenChat }: { onOpenChat: () => void }) {
   return (
     <section id="chatbot" className="chatbot-band" aria-labelledby="chatbot-band-heading">
       <div className="container">
@@ -53,16 +52,17 @@ function ChatbotBand() {
         </div>
         <div className="chatbot-band-caption">
           <span><Icon name="spark" size={13} />The real assistant — try it, it remembers you.</span>
-          <SiteLink href="/products/devzard-chatbot" className="chatbot-band-more">How it works for a business<Icon name="arrow" size={12} /></SiteLink>
+          <button type="button" className="chatbot-band-more" onClick={onOpenChat}>
+            Open the full chat<Icon name="arrow" size={12} />
+          </button>
         </div>
       </div>
     </section>
   );
 }
 
-function Home({ onService, preset }: { onService: (service: Service) => void; preset: Service | null }) {
-  useEffect(() => { openChatFromQuery(); }, []);
-  return <><HeroPixel /><HeroProduct /><ChatbotBand /><TrustStrip /><Principles /><Services onSelect={onService} /><FeaturedWork /><Process /><Technology /><WhyDevzard /><Testimonials /><FinalCTA /><ContactForm preset={preset} /></>;
+function Home({ onService, preset, onOpenChat }: { onService: (service: Service) => void; preset: Service | null; onOpenChat: () => void }) {
+  return <><HeroPixel /><HeroProduct /><ChatbotBand onOpenChat={onOpenChat} /><TrustStrip /><Principles /><Services onSelect={onService} /><FeaturedWork /><Process /><Technology /><WhyDevzard /><Testimonials /><FinalCTA /><ContactForm preset={preset} /></>;
 }
 
 export default function App() {
@@ -70,10 +70,28 @@ export default function App() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [inquiryPreset, setInquiryPreset] = useState<Service | null>(null);
+  // Bumped whenever something asks for the floating chat, e.g. "Try the demo"
+  // on the products page or a case study's ?chat=1 link. The widget itself
+  // stays closed until this fires — it never opens on its own.
+  const [chatSignal, setChatSignal] = useState(0);
+  const openFloatingChat = () => setChatSignal(value => value + 1);
   const mainRef = useRef<HTMLElement>(null);
   const previousPath = useRef(path);
   const { content, imageUrl } = useContent();
   useSEO(path);
+
+  // A ?chat=1 link (products page, case studies) asks for the assistant. It
+  // runs on every navigation, since the query can arrive without the path
+  // changing — and it is consumed once so a refresh does not reopen a closed
+  // chat.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('chat') !== '1') return;
+    openFloatingChat();
+    params.delete('chat');
+    const query = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+  }, [location]);
 
   useEffect(() => {
     const favicon = imageUrl(content.settings.faviconImageId);
@@ -114,5 +132,5 @@ export default function App() {
   const resourceKind = path.startsWith('/resources/') ? path.split('/')[2] : path.slice(1);
   const workSlug = path.startsWith('/work/') ? path.split('/')[2] : null;
   const isResource = ['/resources/documentation', '/resources/blog', '/resources/faq', '/privacy', '/terms'].includes(path);
-  return <><a href="#main-content" className="skip-link">Skip to content</a><Navbar pathname={path} /><main id="main-content" ref={mainRef} tabIndex={-1} className="main-content"><Suspense fallback={<div className="page-loading" role="status"><span className="loading-line" />Loading Devzard...</div>}>{path === '/' ? <Home onService={setSelectedService} preset={inquiryPreset} /> : workSlug === 'alwazir' ? <CaseStudy /> : workSlug === 'deephq' ? <DeepHQCaseStudy /> : path === '/products' ? <ProductsPage /> : path === '/products/devzard-chatbot' ? <ChatbotDashboardPage /> : isResource ? <ResourcePage key={resourceKind} kind={resourceKind} /> : <NotFound />}</Suspense></main><Footer onService={id => { const item = content.services.find(service => service.id === id); setSelectedService(item ? toService(item) : null); }} />{selectedService && <ServiceDialog service={selectedService} onClose={() => setSelectedService(null)} onEnquire={startServiceInquiry} />}<ChatWidget /></>;
+  return <><a href="#main-content" className="skip-link">Skip to content</a><Navbar pathname={path} /><main id="main-content" ref={mainRef} tabIndex={-1} className="main-content"><Suspense fallback={<div className="page-loading" role="status"><span className="loading-line" />Loading Devzard...</div>}>{path === '/' ? <Home onService={setSelectedService} preset={inquiryPreset} onOpenChat={openFloatingChat} /> : workSlug === 'alwazir' ? <CaseStudy /> : workSlug === 'deephq' ? <DeepHQCaseStudy /> : path === '/products' ? <ProductsPage /> : path === '/products/devzard-chatbot' ? <ChatbotDashboardPage /> : isResource ? <ResourcePage key={resourceKind} kind={resourceKind} /> : <NotFound />}</Suspense></main><Footer onService={id => { const item = content.services.find(service => service.id === id); setSelectedService(item ? toService(item) : null); }} />{selectedService && <ServiceDialog service={selectedService} onClose={() => setSelectedService(null)} onEnquire={startServiceInquiry} />}<ChatWidget openSignal={chatSignal} /></>;
 }
