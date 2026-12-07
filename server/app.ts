@@ -174,7 +174,7 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
       storage: SUPABASE_DATABASE_URL ? 'supabase' : hasDatabase ? 'postgres' : 'file',
       databaseReachable: reachable,
       latencyMs: Date.now() - started,
-      chatPersistence: reachable ? 'database' : 'local-fallback',
+      chatPersistence: SUPABASE_DATABASE_URL || hasDatabase ? (reachable ? 'database' : 'local-fallback') : 'file',
       checkedAt: new Date().toISOString(),
     });
   });
@@ -382,7 +382,11 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
     try {
       const config = await readChatConfig();
       if (!config.enabled) return fail(res, 503, 'The assistant is offline right now. Please email us instead.');
-      if (!config.apiKey) return fail(res, 503, 'The assistant is not connected yet. Please use the contact form or email devzardpk@gmail.com.');
+      if (!config.apiKey) return res.status(503).json({
+        error: 'Devzard AI is not connected to a provider yet. Add an OpenAI-compatible key in Admin → Devzard AI, or email devzardpk@gmail.com.',
+        setupRequired: true,
+        configured: false,
+      });
 
       let visitorId = String(req.cookies?.[CHAT_COOKIE] || '');
       if (!/^[\w-]{16,64}$/.test(visitorId)) {

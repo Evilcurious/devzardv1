@@ -46,6 +46,7 @@ export function ChatWidget() {
   const [limitHit, setLimitHit] = useState(false);
   const [nudge, setNudge] = useState(false);
   const [restored, setRestored] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
   const open = useCallback(() => {
@@ -154,13 +155,14 @@ export function ChatWidget() {
       if (result.remaining === 0) setLimitHit(true);
       if (quick) inputRef.current?.focus({ preventScroll: true });
     } catch (caught) {
-      const typed = caught as Error & { limitReached?: boolean; resetAt?: string };
+      const typed = caught as Error & { limitReached?: boolean; resetAt?: string; setupRequired?: boolean };
       const text = typed.message || 'The assistant could not answer just now.';
       if (typed.limitReached) {
         setLimitHit(true);
         if (typed.resetAt) setResetAt(typed.resetAt);
         setRemaining(0);
       }
+      if (typed.setupRequired) setNeedsSetup(true);
       setError(text);
       setMessages(current => current.length && current[current.length - 1].role === 'user' ? current.slice(0, -1) : current);
     } finally {
@@ -213,7 +215,7 @@ export function ChatWidget() {
                 {profile.welcome.split('\n').filter(Boolean).map((line, index) => <span key={index}>{line}</span>)}
               </span>
             </div>
-            {!profile.configured && (
+            {(!profile.configured || needsSetup) && (
               <div className="dz-chat-setup" role="status">
                 <Icon name="lock" size={15} />
                 <div>
