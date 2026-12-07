@@ -21,7 +21,6 @@ type Phase = 'closed' | 'open';
 
 export function ChatWidget({ openSignal = 0 }: { openSignal?: number }) {
   const [phase, setPhase] = useState<Phase>('closed');
-  const [nudge, setNudge] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -38,16 +37,8 @@ export function ChatWidget({ openSignal = 0 }: { openSignal?: number }) {
   const chat = useChat(open);
   const { profile, messages, input, setInput, busy, error, limitHit, restored, restoring, needsSetup, send } = chat;
 
-  // A gentle invitation, once per visit, never over a modal.
-  useEffect(() => {
-    if (!profile?.enabled || phase === 'open') return;
-    const timer = window.setTimeout(() => setNudge(true), 9000);
-    return () => window.clearTimeout(timer);
-  }, [phase, profile?.enabled]);
-
   useEffect(() => {
     if (phase !== 'open') return;
-    setNudge(false);
     // Only take focus if the visitor has not already moved on to something else
     // (a tap elsewhere closes the panel; this also covers a fast tab-out).
     const timer = window.setTimeout(() => {
@@ -72,7 +63,7 @@ export function ChatWidget({ openSignal = 0 }: { openSignal?: number }) {
       const target = event.target as Node | null;
       if (!target) return;
       if (panelRef.current?.contains(target)) return;
-      if ((target as Element).closest?.('.dz-chat-fab, .dz-chat-nudge')) return;
+      if ((target as Element).closest?.('.dz-chat-fab')) return;
       setPhase('closed');
     };
     document.addEventListener('pointerdown', onPointerDown);
@@ -97,14 +88,6 @@ export function ChatWidget({ openSignal = 0 }: { openSignal?: number }) {
 
   return (
     <div className={`dz-chat${phase === 'open' ? ' is-open' : ''}`}>
-      {nudge && phase === 'closed' && (
-        <button type="button" className="dz-chat-nudge" onClick={open}>
-          <span className="dz-chat-nudge-dot" aria-hidden="true" />
-          <span><strong>{profile.name}</strong> is here — ask about your project.</span>
-          <Icon name="close" size={12} />
-        </button>
-      )}
-
       <button
         type="button"
         className="dz-chat-fab"

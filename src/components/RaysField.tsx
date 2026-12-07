@@ -46,20 +46,20 @@ export function RaysField() {
           float dy=max(uv.y+.02,.025);
           float angle=atan(dx,dy);
           float dist=length(vec2(dx,dy));
-          float spread=1.0-smoothstep(.03,1.25,abs(dx));
+          float spread=1.0-smoothstep(.02,1.7,abs(dx));
           float rays=0.0;
-          for(int i=0;i<8;i++){
+          for(int i=0;i<11;i++){
             float fi=float(i);
             float speed=.18+fi*.027;
             float phase=angle*(17.0+fi*2.1) + sin(uTime*speed+fi*3.7)*.8 + fi*4.3;
-            float beam=pow(max(0.0,cos(phase)),12.0);
+            float beam=pow(max(0.0,cos(phase)),9.0);
             float width=.52+hash(fi+2.0)*.68;
             rays+=beam*width;
           }
           float shimmer=.76+.24*sin(uTime*1.4+angle*11.0+dy*8.0);
-          float distanceFade=exp(-dist*.48)*smoothstep(.005,.1,dy);
+          float distanceFade=exp(-dist*.22)*smoothstep(.005,.08,dy);
           float centerGlow=exp(-abs(dx)*3.8)*.68;
-          float intensity=(rays*.24+centerGlow)*spread*distanceFade*shimmer;
+          float intensity=(rays*.31+centerGlow*.72)*spread*distanceFade*shimmer;
           vec3 cyan=vec3(.16,.77,.93);
           vec3 blue=vec3(.08,.34,.82);
           float mixAmt=clamp(abs(dx)*1.9,0.0,1.0);
