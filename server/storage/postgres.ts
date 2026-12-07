@@ -130,6 +130,11 @@ export class PostgresStorage implements Storage {
     if (Number(countRows[0]?.count ?? 0) === 0) await this.writeContent({ ...SEED, updatedAt: new Date().toISOString() });
   }
 
+  async ping(): Promise<boolean> {
+    const rows = await this.run('SELECT 1::int AS ok');
+    return Number(rows[0]?.ok ?? 0) === 1;
+  }
+
   async readContent(): Promise<CmsContent> {
     const collectionRows = await this.run('SELECT name, items FROM collections');
     const documentRows = await this.run('SELECT name, data FROM documents');

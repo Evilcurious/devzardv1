@@ -36,6 +36,8 @@ export interface MediaRecord {
 
 export interface Storage {
   init(): Promise<void>;
+  /** Round-trip to the backing store; false when the database is unusable. */
+  ping(): Promise<boolean>;
   readContent(): Promise<CmsContent>;
   writeContent(content: unknown): Promise<CmsContent>;
   readAuth(): Promise<AuthRecord | null>;

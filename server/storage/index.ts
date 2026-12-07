@@ -38,6 +38,13 @@ export class ResilientStorage implements Storage {
     });
   }
 
+  // A fallback answering is not a healthy database: report it as unreachable
+  // so /api/health never claims persistence it does not have.
+  async ping() {
+    try { return await this.primary.ping(); }
+    catch { return false; }
+  }
+
   readContent() { return this.guard(store => store.readContent(), store => store.readContent()); }
 
   async writeContent(content: unknown) {

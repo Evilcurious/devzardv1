@@ -29788,6 +29788,7 @@ __export(env_exports, {
   ADMIN_PASSWORD: () => ADMIN_PASSWORD,
   BLOB_READ_WRITE_TOKEN: () => BLOB_READ_WRITE_TOKEN,
   DATABASE_URL: () => DATABASE_URL,
+  SUPABASE_DATABASE_URL: () => SUPABASE_DATABASE_URL,
   assertProductionConfig: () => assertProductionConfig,
   hasBlob: () => hasBlob,
   hasDatabase: () => hasDatabase,
@@ -29805,11 +29806,12 @@ function assertProductionConfig() {
     console.warn("[devzard] BLOB_READ_WRITE_TOKEN is not set. Uploads will use local disk storage.");
   }
 }
-var DATABASE_URL, BLOB_READ_WRITE_TOKEN, ADMIN_EMAIL, ADMIN_PASSWORD, hasDatabase, hasBlob, isProduction;
+var SUPABASE_DATABASE_URL, DATABASE_URL, BLOB_READ_WRITE_TOKEN, ADMIN_EMAIL, ADMIN_PASSWORD, hasDatabase, hasBlob, isProduction;
 var init_env = __esm({
   "server/env.ts"() {
     "use strict";
-    DATABASE_URL = (process.env.SUPABASE_DATABASE_URL || process.env.DATABASE_URL || "").trim();
+    SUPABASE_DATABASE_URL = process.env.SUPABASE_DATABASE_URL?.trim() || "";
+    DATABASE_URL = (SUPABASE_DATABASE_URL || process.env.DATABASE_URL || "").trim();
     BLOB_READ_WRITE_TOKEN = process.env.BLOB_READ_WRITE_TOKEN?.trim() || "";
     ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim().toLowerCase() || "";
     ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -81696,6 +81698,9 @@ var init_file = __esm({
           await atomicWrite(contentFile, JSON.stringify({ ...SEED, updatedAt: (/* @__PURE__ */ new Date()).toISOString() }, null, 2));
         }
       }
+      async ping() {
+        return true;
+      }
       async readContent() {
         try {
           const parsed = JSON.parse(await readFile(contentFile, "utf8"));
@@ -92444,6 +92449,10 @@ CREATE TABLE IF NOT EXISTS media (
         const countRows = await this.run("SELECT count(*)::int AS count FROM documents");
         if (Number(countRows[0]?.count ?? 0) === 0) await this.writeContent({ ...SEED, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
       }
+      async ping() {
+        const rows = await this.run("SELECT 1::int AS ok");
+        return Number(rows[0]?.ok ?? 0) === 1;
+      }
       async readContent() {
         const collectionRows = await this.run("SELECT name, items FROM collections");
         const documentRows = await this.run("SELECT name, data FROM documents");
@@ -92643,6 +92652,15 @@ var init_storage = __esm({
           this.warned = true;
           console.warn(`[devzard] database init failed, using local fallback: ${error62.message}`);
         });
+      }
+      // A fallback answering is not a healthy database: report it as unreachable
+      // so /api/health never claims persistence it does not have.
+      async ping() {
+        try {
+          return await this.primary.ping();
+        } catch {
+          return false;
+        }
       }
       readContent() {
         return this.guard((store) => store.readContent(), (store) => store.readContent());
@@ -93209,6 +93227,24 @@ function createApp(options = {}) {
   const loginLimit = rate_limit_default({ windowMs: 15 * 60 * 1e3, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: "Invalid credentials" } });
   const writeLimit = rate_limit_default({ windowMs: 60 * 1e3, limit: 40, standardHeaders: true, legacyHeaders: false });
   const uploadLimit = rate_limit_default({ windowMs: 10 * 60 * 1e3, limit: 20, standardHeaders: true, legacyHeaders: false });
+  app.get("/api/health", async (_res, res) => {
+    const started = Date.now();
+    let reachable = false;
+    try {
+      reachable = await getStorage().ping();
+    } catch {
+      reachable = false;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      ok: true,
+      storage: SUPABASE_DATABASE_URL ? "supabase" : hasDatabase ? "postgres" : "file",
+      databaseReachable: reachable,
+      latencyMs: Date.now() - started,
+      chatPersistence: reachable ? "database" : "local-fallback",
+      checkedAt: (/* @__PURE__ */ new Date()).toISOString()
+    });
+  });
   app.get("/api/content", async (_req, res) => {
     try {
       const content = await withResolvedMedia(publicContent(await getStorage().readContent()));

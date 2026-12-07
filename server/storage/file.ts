@@ -34,6 +34,10 @@ export class FileStorage implements Storage {
     catch { await atomicWrite(contentFile, JSON.stringify({ ...SEED, updatedAt: new Date().toISOString() }, null, 2)); }
   }
 
+  async ping(): Promise<boolean> {
+    return true;
+  }
+
   async readContent(): Promise<CmsContent> {
     try {
       const parsed = JSON.parse(await readFile(contentFile, 'utf8'));

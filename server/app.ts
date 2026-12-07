@@ -5,7 +5,7 @@ import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
-import { isProduction } from './env';
+import { SUPABASE_DATABASE_URL, hasDatabase, isProduction } from './env';
 import { MAX_UPLOAD, removeUpload, storeUpload, streamLocalMedia } from './media';
 import { withResolvedMedia } from './resolve';
 import { sessionSecret } from './secret';
@@ -161,6 +161,23 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
   const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: 'Invalid credentials' } });
   const writeLimit = rateLimit({ windowMs: 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false });
   const uploadLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+
+  // Secret-free status page: which store is active and whether it answers.
+  // Useful after a deploy to confirm the database is really connected.
+  app.get('/api/health', async (_res, res) => {
+    const started = Date.now();
+    let reachable = false;
+    try { reachable = await getStorage().ping(); } catch { reachable = false; }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      storage: SUPABASE_DATABASE_URL ? 'supabase' : hasDatabase ? 'postgres' : 'file',
+      databaseReachable: reachable,
+      latencyMs: Date.now() - started,
+      chatPersistence: reachable ? 'database' : 'local-fallback',
+      checkedAt: new Date().toISOString(),
+    });
+  });
 
   app.get('/api/content', async (_req, res) => {
     try {
