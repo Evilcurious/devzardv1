@@ -30,13 +30,17 @@ export default function ProductsAdmin({ path }: { path: string }) {
     if (!draft) return;
     if (!draft.name.trim()) { setError('Name is required.'); return; }
     setSaving(true); setError('');
-    await patch(current => {
-      const exists = current.products.some(item => item.id === draft.id);
-      return { ...current, products: exists ? current.products.map(item => item.id === draft.id ? draft : item) : [...current.products, { ...draft, order: current.products.length }] };
-    });
-    setSaving(false);
-    setToast('Product saved.');
-    if (editingId === 'new') navigate(`/admin/products/${draft.id}`);
+    const cleaned = { ...draft, name: draft.name.trim() };
+    try {
+      await patch(current => {
+        const exists = current.products.some(item => item.id === cleaned.id);
+        return { ...current, products: exists ? current.products.map(item => item.id === cleaned.id ? cleaned : item) : [...current.products, { ...cleaned, order: current.products.length }] };
+      });
+      setToast('Product saved.');
+      if (editingId === 'new') navigate(`/admin/products/${cleaned.id}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not save the product.');
+    } finally { setSaving(false); }
   };
 
   if (editingId) {
@@ -50,8 +54,8 @@ export default function ProductsAdmin({ path }: { path: string }) {
             <Field label="Category"><TextInput value={draft.category} onChange={event => setDraft({ ...draft, category: event.target.value })} /></Field>
             <Field label="Status"><Select value={draft.status} onChange={event => setDraft({ ...draft, status: event.target.value as ProductStatus })}><option value="coming_soon">Coming Soon</option><option value="available">Available</option><option value="maintenance">Maintenance</option><option value="archived">Archived</option></Select></Field>
             <Field label="Pricing"><TextInput value={draft.pricing} onChange={event => setDraft({ ...draft, pricing: event.target.value })} /></Field>
-            <Field label="Demo URL"><TextInput value={draft.demoUrl} onChange={event => setDraft({ ...draft, demoUrl: event.target.value })} /></Field>
-            <Field label="Product URL"><TextInput value={draft.productUrl} onChange={event => setDraft({ ...draft, productUrl: event.target.value })} /></Field>
+            <Field label="Demo URL" hint="Optional — shows a Try the demo link"><TextInput type="url" value={draft.demoUrl} onChange={event => setDraft({ ...draft, demoUrl: event.target.value })} placeholder="https://demo.example.com" /></Field>
+            <Field label="Product URL" hint="Shown when status is Available"><TextInput type="url" value={draft.productUrl} onChange={event => setDraft({ ...draft, productUrl: event.target.value })} placeholder="https://product.example.com" /></Field>
           </div>
           <Field label="Description"><TextArea rows={5} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} /></Field>
           <div className="admin-inline"><Toggle checked={draft.published} onChange={published => setDraft({ ...draft, published })} label="Published" /><Toggle checked={draft.featured} onChange={featured => setDraft({ ...draft, featured })} label="Featured" /></div>
@@ -66,15 +70,16 @@ export default function ProductsAdmin({ path }: { path: string }) {
   return (
     <div className="admin-page">
       <header className="admin-page-head"><div><p className="admin-kicker">ERP / software</p><h1>Products</h1></div><SiteLink href="/admin/products/new" className="admin-btn primary"><Icon name="plus" size={14} />Add product</SiteLink></header>
-      <p className="admin-note">Until a product is marked Available and published, the public Products page stays on Coming Soon.</p>
+      <p className="admin-note">Add as many products as you need. Published products appear on the public Products page with their own status; archived products stay hidden. Add a demo URL to give visitors a direct link to try it.</p>
       <SearchBox value={query} onChange={setQuery} placeholder="Search products" />
       {list.length === 0 ? <Empty title="No products" text="Add a product when you have something to describe. Keep the status as Coming Soon until it is ready." /> : (
-        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Product</th><th>Status</th><th>Public</th><th /></tr></thead><tbody>{list.map(item => (
+        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Product</th><th>Status</th><th>Public</th><th>Demo</th><th /></tr></thead><tbody>{list.map(item => (
           <tr key={item.id}>
             <td><strong>{item.name}</strong><span>{item.category}</span></td>
             <td><Badge tone={item.status === 'available' ? 'live' : 'warn'}>{item.status.replace('_', ' ')}</Badge></td>
             <td>{item.published ? <Badge tone="live">Published</Badge> : <Badge>Hidden</Badge>}</td>
-            <td className="admin-row-actions"><SiteLink href={`/admin/products/${item.id}`}><Icon name="pencil" size={14} /></SiteLink><button type="button" aria-label="Delete" onClick={() => setPending(item.id)}><Icon name="trash" size={14} /></button></td>
+            <td>{item.demoUrl ? <a href={item.demoUrl} target="_blank" rel="noopener noreferrer" className="admin-demo-link"><Icon name="external" size={13} />Open demo</a> : <span>—</span>}</td>
+            <td className="admin-row-actions"><SiteLink href={`/admin/products/${item.id}`} aria-label={`Edit ${item.name}`}><Icon name="pencil" size={14} /></SiteLink><button type="button" aria-label={`Delete ${item.name}`} onClick={() => setPending(item.id)}><Icon name="trash" size={14} /></button></td>
           </tr>
         ))}</tbody></table></div>
       )}

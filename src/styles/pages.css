@@ -153,7 +153,6 @@
 .products-inner { position: relative; z-index: 1; }
 .products-hero { max-width: 780px; padding: 60px 0 50px; }
 .products-hero h1 { font-size: clamp(52px, 6vw, 82px); font-weight: 550; line-height: 1.1; letter-spacing: -.065em; margin-top: 26px; }
-.products-soon { color: var(--accent); }
 .products-lede { margin-top: 24px; font-size: 15px; line-height: 1.85; color: #93a3b2; max-width: 560px; }
 .products-note { margin-top: 22px; font-size: 8px; letter-spacing: 1.2px; color: #5f7b8c; }
 .products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 980px; }
@@ -164,9 +163,15 @@
 .product-status .status-dot { width: 4px; height: 4px; }
 .product-card-image { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; margin-bottom: 16px; }
 .product-price { margin-top: 10px; font-size: 13px; color: #6c8f86; }
+.product-card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; margin-top: 22px; }
+.product-card-actions .text-link { color: var(--accent); font-size: 12px; }
 .product-card h2 { font-size: 24px; font-weight: 550; letter-spacing: -.6px; margin-top: 20px; }
 .product-card > p { margin-top: 12px; font-size: 13px; line-height: 1.85; color: #93a0ad; }
 .product-card-meta { display: block; margin-top: 22px; padding-top: 16px; border-top: 1px solid #ffffff0c; font-size: 7px; letter-spacing: 1px; color: #55606c; }
+.products-empty { padding: 42px 28px; border: 1px dashed #ffffff16; border-radius: 8px; background: #13161b; }
+.products-empty h3 { font-size: 24px; font-weight: 550; letter-spacing: -.6px; }
+.products-empty p { max-width: 520px; margin-top: 12px; color: #93a0ad; font-size: 13px; line-height: 1.8; }
+.products-empty .button { margin-top: 24px; }
 .products-next { display: flex; align-items: center; justify-content: space-between; gap: 40px; margin-top: 74px; padding-top: 44px; border-top: 1px solid #ffffff0d; }
 .products-next h2 { font-size: 30px; font-weight: 550; letter-spacing: -1px; }
 .products-next p { margin-top: 13px; font-size: 13px; line-height: 1.85; color: #8c9aa8; max-width: 470px; }

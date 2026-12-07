@@ -8,6 +8,8 @@ A responsive, original software agency website built with React, TypeScript, Vit
 - An interactive Alwazir demonstration with five workspace views, search, date-range changes, order filters, order detail dialogs, and CSV exports.
 - Five service detail dialogs with animated interface illustrations and project inquiry handoffs.
 - A data-driven Work section featuring DeepHQ and linking directly to its live website. The existing Alwazir demo and case study are retained but are not featured.
+- A Products page with per-product availability status, optional demo links, and admin-managed product entries.
+- An admin AI Providers screen with OpenAI, OpenRouter, Groq, Together AI, and custom OpenAI-compatible provider settings. The model is optional.
 - An interactive six-step process, technology section, about section, and project inquiry form.
 - Documentation, downloadable brief template, three engineering notes, FAQs, privacy notice, terms, and a not-found page.
 - Page metadata, canonical URLs, Open Graph and X sharing metadata, JSON-LD, sitemap, robots.txt, SVG favicon, and custom sharing artwork.
@@ -41,7 +43,8 @@ Public site (/)  ─┐                        ┌─► Neon PostgreSQL (conten
 Admin (/admin)   ─┘                        └─► Vercel Blob (image binaries)
 ```
 
-- `server/` holds the API. Content, admin users, sessions, the audit log, and media metadata live in Neon PostgreSQL via `DATABASE_URL`.
+- `server/` holds the API. Content, admin users, sessions, the audit log, AI provider settings, and media metadata live in Neon PostgreSQL via `DATABASE_URL`.
+- AI provider credentials are stored separately from CMS content. They are never returned by the admin API, included in content exports, or exposed through `/api/content`.
 - Image binaries go to Vercel Blob via `BLOB_READ_WRITE_TOKEN`; only the Blob URL and metadata are stored in the database. The browser receives resolved URLs and never the token.
 - If `DATABASE_URL` / `BLOB_READ_WRITE_TOKEN` are absent (local dev), the server falls back to `server/data/` (git-ignored). Production should always set them.
 - All four secrets are server-only. None are prefixed with `VITE_`, so they cannot enter the client bundle.
@@ -71,6 +74,23 @@ Visit `/admin`. The public site and admin UI are separate routes. Admin mutation
 - Two-factor authentication is not implemented; the session model can accept TOTP later without replacing login.
 
 DeepHQ remains the shipped featured Work project. Alwazir is not in the public seed.
+
+## AI provider configuration
+
+Open `/admin/ai` to configure a provider. Presets are available for OpenAI, OpenRouter, Groq, and Together AI; **Custom provider** accepts any public OpenAI-compatible API base URL.
+
+- **Model** is optional. Leave it empty to use the provider's default model.
+- **API key** is optional for endpoints that do not require authentication. It is stored server-side and only its presence is returned to the admin UI.
+- **Test connection** calls the provider's `/models` endpoint from the server. It does not generate tokens or incur inference usage.
+- Custom endpoints must be public HTTP(S) URLs. Localhost, private-network addresses, and hostnames resolving to private addresses are rejected.
+- Changing the provider or base URL does not copy the old API key to the new endpoint. Enter the new key if required.
+- With local storage, the credential file is `server/data/ai-provider.json` and is written with owner-only permissions. With PostgreSQL, it is stored in the `documents` table under `ai_settings`.
+
+This screen configures and verifies the server-side provider; it does not add a public chatbot or send website content to an AI service.
+
+## Products
+
+Use `/admin/products` to add, edit, publish, archive, or delete products. Each published, non-archived product appears on `/products` with its own status. Set **Demo URL** to show a **Try the demo** link on the product card and an **Open demo** action in the admin list. **Product URL** is shown separately when the product is Available.
 
 ## Inquiry Delivery
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AI_PROVIDER_IDS } from '../src/ai/providers.ts';
 
 const httpUrl = z.string().refine(value => {
   const trimmed = value.trim();
@@ -16,6 +17,28 @@ const id = z.string().min(1).max(80).regex(/^[\w-]+$/);
 const short = z.string().max(200);
 const medium = z.string().max(2000);
 const long = z.string().max(12000);
+
+const aiBaseUrl = z.string().trim().max(500).refine(value => {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:')
+      && !url.username && !url.password && !url.search && !url.hash;
+  } catch {
+    return false;
+  }
+}, 'Enter an http(s) API base URL without credentials, query parameters, or a fragment');
+
+const aiApiKey = z.string().trim().max(500).refine(value => !/[\u0000-\u001f\u007f]/.test(value), 'API key contains invalid characters');
+
+export const aiProviderSchema = z.object({
+  provider: z.enum(AI_PROVIDER_IDS),
+  baseUrl: aiBaseUrl,
+  model: z.string().trim().max(120),
+  apiKey: aiApiKey.optional(),
+});
+
+export const storedAiProviderSchema = aiProviderSchema.extend({ apiKey: aiApiKey });
 
 export const projectSchema = z.object({
   id, slug: z.string().max(80), name: short, shortDescription: medium, fullDescription: long,

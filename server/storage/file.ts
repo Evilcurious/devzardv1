@@ -3,11 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SEED } from '../../src/cms/seed.ts';
 import type { CmsContent } from '../../src/cms/types.ts';
-import { contentSchema } from '../validate.ts';
+import { contentSchema, storedAiProviderSchema } from '../validate.ts';
+import type { StoredAiConfig } from '../ai.ts';
 import type { AuditEvent, AuthRecord, MediaRecord, SessionRecord, Storage } from './types.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const contentFile = path.join(root, 'content.json');
+const aiConfigFile = path.join(root, 'ai-provider.json');
 const authFile = path.join(root, 'auth.json');
 const sessionFile = path.join(root, 'sessions.json');
 const auditFile = path.join(root, 'audit.jsonl');
@@ -19,10 +21,10 @@ function queued(work: () => Promise<void>) {
   return writeChain;
 }
 
-async function atomicWrite(file: string, data: string) {
+async function atomicWrite(file: string, data: string, mode?: number) {
   await mkdir(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
-  await writeFile(temp, data, 'utf8');
+  await writeFile(temp, data, { encoding: 'utf8', mode });
   await rename(temp, file);
 }
 
@@ -45,6 +47,19 @@ export class FileStorage implements Storage {
   writeContent(content: unknown): Promise<CmsContent> {
     const checked = contentSchema.parse({ ...(content as object), updatedAt: new Date().toISOString() });
     return queued(() => atomicWrite(contentFile, JSON.stringify(checked, null, 2))).then(() => checked as unknown as CmsContent);
+  }
+
+  async readAiConfig(): Promise<StoredAiConfig | null> {
+    try {
+      const parsed = JSON.parse(await readFile(aiConfigFile, 'utf8'));
+      const result = storedAiProviderSchema.safeParse(parsed);
+      return result.success ? result.data : null;
+    } catch { return null; }
+  }
+
+  writeAiConfig(config: StoredAiConfig): Promise<void> {
+    const checked = storedAiProviderSchema.parse(config);
+    return queued(() => atomicWrite(aiConfigFile, JSON.stringify(checked, null, 2), 0o600));
   }
 
   async readAuth(): Promise<AuthRecord | null> {

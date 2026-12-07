@@ -1,7 +1,8 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { SEED } from '../../src/cms/seed.ts';
 import type { CmsContent } from '../../src/cms/types.ts';
-import { contentSchema } from '../validate.ts';
+import { contentSchema, storedAiProviderSchema } from '../validate.ts';
+import type { StoredAiConfig } from '../ai.ts';
 import type { AuditEvent, AuthRecord, MediaRecord, SessionRecord, Storage } from './types.ts';
 
 // Each editable collection is a table. Homepage + settings are single-row JSON
@@ -114,6 +115,21 @@ export class PostgresStorage implements Storage {
       );
     }
     return checked as unknown as CmsContent;
+  }
+
+  async readAiConfig(): Promise<StoredAiConfig | null> {
+    const rows = await this.run("SELECT data FROM documents WHERE name = 'ai_settings'");
+    if (!rows.length) return null;
+    const result = storedAiProviderSchema.safeParse(rows[0].data);
+    return result.success ? result.data : null;
+  }
+
+  async writeAiConfig(config: StoredAiConfig): Promise<void> {
+    const checked = storedAiProviderSchema.parse(config);
+    await this.run(
+      'INSERT INTO documents (name, data, updated_at) VALUES ($1, $2::jsonb, now()) ON CONFLICT (name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()',
+      ['ai_settings', JSON.stringify(checked)],
+    );
   }
 
   async readAuth(): Promise<AuthRecord | null> {

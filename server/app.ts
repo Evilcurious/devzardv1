@@ -6,12 +6,13 @@ import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
+import { DEFAULT_AI_CONFIG, publicAiConfig, resolveAiConfig, testAiConnection } from './ai.ts';
 import { isProduction } from './env.ts';
 import { MAX_UPLOAD, removeUpload, storeUpload, streamLocalMedia } from './media.ts';
 import { withResolvedMedia } from './resolve.ts';
 import { sessionSecret } from './secret.ts';
 import { getStorage, publicContent, type SessionRecord } from './storage/index.ts';
-import { contentSchema, credentialsSchema, passwordChangeSchema } from './validate.ts';
+import { aiProviderSchema, contentSchema, credentialsSchema, passwordChangeSchema } from './validate.ts';
 
 const COOKIE = 'dz_session';
 const CSRF_COOKIE = 'dz_csrf';
@@ -139,6 +140,7 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
   const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: 'Invalid credentials' } });
   const writeLimit = rateLimit({ windowMs: 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false });
   const uploadLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+  const aiTestLimit = rateLimit({ windowMs: 5 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many connection tests. Try again in a few minutes.' } });
 
   app.get('/api/content', async (_req, res) => {
     try {
@@ -239,6 +241,44 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
       if ((error as { name?: string }).name === 'ZodError') return fail(res, 400, 'The submitted content was not valid.');
       console.error('content write failed:', (error as Error).message);
       fail(res, 500, 'Something went wrong.');
+    }
+  });
+
+  app.get('/api/admin/ai', requireAdmin, async (_req, res) => {
+    try {
+      const current = await getStorage().readAiConfig();
+      res.json(publicAiConfig(current || DEFAULT_AI_CONFIG));
+    } catch { fail(res, 500, 'Could not load the AI provider settings.'); }
+  });
+
+  app.put('/api/admin/ai', writeLimit, requireAdmin, async (req, res) => {
+    try {
+      const storage = getStorage();
+      const saved = resolveAiConfig(req.body, await storage.readAiConfig());
+      await storage.writeAiConfig(saved);
+      await audit(req.adminId || '', 'ai.update', 'ai', true);
+      res.json(publicAiConfig(saved));
+    } catch (error) {
+      if ((error as { name?: string }).name === 'ZodError') {
+        return fail(res, 400, (error as { issues?: { message: string }[] }).issues?.[0]?.message || 'The AI provider settings were not valid.');
+      }
+      fail(res, 500, 'Could not save the AI provider settings.');
+    }
+  });
+
+  app.post('/api/admin/ai/test', aiTestLimit, requireAdmin, async (req, res) => {
+    try {
+      const body = aiProviderSchema.parse(req.body);
+      const config = resolveAiConfig(body, await getStorage().readAiConfig());
+      const result = await testAiConnection(config);
+      await audit(req.adminId || '', 'ai.test', 'ai', true);
+      res.json(result);
+    } catch (error) {
+      await audit(req.adminId || '', 'ai.test', 'ai', false);
+      if ((error as { name?: string }).name === 'ZodError') {
+        return fail(res, 400, (error as { issues?: { message: string }[] }).issues?.[0]?.message || 'The AI provider settings were not valid.');
+      }
+      fail(res, 502, error instanceof Error ? error.message : 'The provider connection test failed.');
     }
   });
 

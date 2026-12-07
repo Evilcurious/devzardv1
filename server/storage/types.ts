@@ -1,4 +1,5 @@
 import type { CmsContent } from '../../src/cms/types.ts';
+import type { StoredAiConfig } from '../ai.ts';
 
 export interface AuthRecord {
   id: string;
@@ -38,6 +39,8 @@ export interface Storage {
   init(): Promise<void>;
   readContent(): Promise<CmsContent>;
   writeContent(content: unknown): Promise<CmsContent>;
+  readAiConfig(): Promise<StoredAiConfig | null>;
+  writeAiConfig(config: StoredAiConfig): Promise<void>;
   readAuth(): Promise<AuthRecord | null>;
   writeAuth(record: AuthRecord): Promise<void>;
   readSessions(): Promise<SessionRecord[]>;

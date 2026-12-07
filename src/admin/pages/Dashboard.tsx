@@ -40,6 +40,7 @@ export default function DashboardPage() {
         <div className="admin-quick">
           <SiteLink href="/admin/work/new" className="admin-btn primary"><Icon name="plus" size={14} />Add project</SiteLink>
           <SiteLink href="/admin/products/new" className="admin-btn ghost"><Icon name="plus" size={14} />Add product</SiteLink>
+          <SiteLink href="/admin/ai" className="admin-btn ghost"><Icon name="spark" size={14} />Configure AI provider</SiteLink>
           <SiteLink href="/admin/team" className="admin-btn ghost"><Icon name="users" size={14} />Add team member</SiteLink>
           <SiteLink href="/admin/contact" className="admin-btn ghost"><Icon name="mail" size={14} />Edit contact</SiteLink>
         </div>

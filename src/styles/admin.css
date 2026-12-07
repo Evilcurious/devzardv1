@@ -38,6 +38,16 @@
 .admin-audit li { padding: 8px 0; border-bottom: 1px solid #ffffff0c; }
 .admin-audit span { display: block; font: 10px var(--mono); color: #6cdee8; margin-bottom: 4px; }
 .admin-quick { display: flex; flex-wrap: wrap; gap: 10px; }
+.admin-provider-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: -2px 0 16px; }
+.admin-provider-status { display: flex; align-items: flex-start; gap: 8px; margin-top: 16px; padding: 12px 14px; border-radius: 7px; font-size: 12px; line-height: 1.7; }
+.admin-provider-status svg { flex: 0 0 auto; margin-top: 2px; }
+.admin-provider-status.success { background: #6cdee812; border: 1px solid #6cdee826; color: #a8e9ef; }
+.admin-provider-status.error { background: #ef8b8b10; border: 1px solid #ef8b8b26; color: #f0aaaa; }
+.admin-provider-security { display: flex; align-items: flex-start; gap: 14px; color: #6cdee8; }
+.admin-provider-security > svg { flex: 0 0 auto; margin-top: 2px; }
+.admin-provider-security h2 { color: #e8eef2; }
+.admin-provider-security .admin-note { margin-bottom: 0; }
+.admin-panel code { color: #a8e9ef; font-family: var(--mono); font-size: 11px; }
 .admin-btn { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border-radius: 6px; font-size: 12px; font-weight: 650; border: 1px solid transparent; }
 .admin-btn.primary { background: #6cdee8; color: #082026; }
 .admin-btn.ghost { border-color: #ffffff18; color: #d5dee4; background: transparent; }
@@ -68,6 +78,8 @@
 .admin-row-actions { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
 .admin-row-actions a, .admin-row-actions button { color: #9eb0bc; padding: 6px; border-radius: 4px; }
 .admin-row-actions a:hover, .admin-row-actions button:hover { background: #ffffff0c; color: #fff; }
+.admin-demo-link { display: inline-flex; align-items: center; gap: 6px; color: #8ee4ec; font-size: 12px; white-space: nowrap; }
+.admin-demo-link:hover { color: #d7f6fa; }
 .admin-badge { display: inline-flex; align-items: center; margin-right: 6px; padding: 3px 7px; border-radius: 999px; font-size: 10px; letter-spacing: .3px; text-transform: capitalize; background: #ffffff10; color: #b7c4cd; }
 .admin-badge.live { background: #6cdee81a; color: #8ee4ec; }
 .admin-badge.warn { background: #e2b15a22; color: #e7c37a; }

@@ -8,6 +8,7 @@ import DashboardPage from './pages/Dashboard';
 import WebsitePage from './pages/Website';
 import WorkPage from './pages/Work';
 import ProductsAdmin from './pages/Products';
+import AIProvidersPage from './pages/AIProviders';
 import ServicesPage from './pages/Services';
 import TechnologyPage from './pages/Technology';
 import TeamPage from './pages/Team';
@@ -20,6 +21,7 @@ const nav: { href: string; label: string; icon: IconName }[] = [
   { href: '/admin/website', label: 'Website', icon: 'globe' },
   { href: '/admin/work', label: 'Work', icon: 'box' },
   { href: '/admin/products', label: 'Products', icon: 'bag' },
+  { href: '/admin/ai', label: 'AI Providers', icon: 'spark' },
   { href: '/admin/services', label: 'Services', icon: 'layers' },
   { href: '/admin/technology', label: 'Technology', icon: 'code' },
   { href: '/admin/team', label: 'Team', icon: 'users' },
@@ -102,6 +104,7 @@ export default function AdminApp() {
     : path === '/admin/website' ? <WebsitePage />
     : path.startsWith('/admin/work') ? <WorkPage path={path} />
     : path.startsWith('/admin/products') ? <ProductsAdmin path={path} />
+    : path === '/admin/ai' ? <AIProvidersPage />
     : path === '/admin/services' ? <ServicesPage />
     : path === '/admin/technology' ? <TechnologyPage />
     : path === '/admin/team' ? <TeamPage />

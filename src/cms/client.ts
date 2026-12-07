@@ -1,3 +1,19 @@
+import type { AiProviderId } from '../ai/providers';
+
+export interface AiConfigView {
+  provider: AiProviderId;
+  baseUrl: string;
+  model: string;
+  hasApiKey: boolean;
+}
+
+export interface AiConfigInput {
+  provider: AiProviderId;
+  baseUrl: string;
+  model: string;
+  apiKey?: string;
+}
+
 function csrfToken() {
   const match = document.cookie.match(/(?:^|; )dz_csrf=([^;]*)/);
   return match ? decodeURIComponent(match[1]) : '';
@@ -31,6 +47,9 @@ export const api = {
   logout: () => request('/api/admin/logout', { method: 'POST' }),
   content: () => request('/api/admin/content'),
   saveContent: (content: unknown) => request('/api/admin/content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(content) }),
+  aiConfig: () => request('/api/admin/ai'),
+  saveAiConfig: (config: AiConfigInput) => request('/api/admin/ai', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) }),
+  testAiConfig: (config: AiConfigInput) => request('/api/admin/ai/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) }),
   password: (current: string, next: string) => request('/api/admin/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current, next }) }),
   audit: () => request('/api/admin/audit'),
   upload: async (file: File) => {
