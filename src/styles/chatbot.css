@@ -300,3 +300,7 @@
 @media (prefers-reduced-motion: reduce) {
   .chatbot-orbit, .chatbot-live-dot, .chatbot-live-note { animation: none; }
 }
+/* Keep the chatbot detail content close to the sticky site navigation. */
+.chatbot-intro { padding-top: 18px; }
+.chatbot-product-head { margin-top: 20px; }
+.chatbot-product-gallery { margin-top: 22px; }
