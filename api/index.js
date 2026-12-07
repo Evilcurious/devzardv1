@@ -81550,6 +81550,7 @@ var init_validate = __esm({
       name: short,
       description: medium,
       imageId: external_exports.string().max(80),
+      galleryImageIds: external_exports.array(external_exports.string().max(80)).max(5).optional(),
       category: short,
       status: external_exports.enum(["coming_soon", "available", "maintenance", "archived"]),
       pricing: short,
@@ -92840,7 +92841,10 @@ async function withResolvedMedia(content) {
     if (id2) ids.add(id2);
   };
   content.projects.forEach((item) => collect(item.coverImageId));
-  content.products.forEach((item) => collect(item.imageId));
+  content.products.forEach((item) => {
+    collect(item.imageId);
+    (item.galleryImageIds || []).forEach(collect);
+  });
   content.team.forEach((item) => collect(item.imageId));
   content.testimonials.forEach((item) => {
     collect(item.imageId);
@@ -92858,7 +92862,7 @@ async function withResolvedMedia(content) {
   return {
     ...content,
     projects: content.projects.map((item) => ({ ...item, coverImageUrl: url2(item.coverImageId) })),
-    products: content.products.map((item) => ({ ...item, imageUrl: url2(item.imageId) })),
+    products: content.products.map((item) => ({ ...item, imageUrl: url2(item.imageId), galleryImageUrls: (item.galleryImageIds || []).map(url2) })),
     team: content.team.map((item) => ({ ...item, imageUrl: url2(item.imageId) })),
     testimonials: content.testimonials.map((item) => ({ ...item, imageUrl: url2(item.imageId), logoUrl: url2(item.logoId) })),
     settings: { ...content.settings, logoImageUrl: url2(content.settings.logoImageId), faviconImageUrl: url2(content.settings.faviconImageId) }
