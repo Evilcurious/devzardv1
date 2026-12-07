@@ -1,6 +1,7 @@
 import { useContent } from '../cms/context';
 import { SiteLink } from '../lib/navigation';
 import { Icon, SectionLabel } from './ui';
+import { TubeField } from './TubeField';
 
 /** Dramatic 3D brand-art hero with ambient, time-based motion (never scroll-driven). */
 export function PlanetHero() {
@@ -13,8 +14,7 @@ export function PlanetHero() {
       event.currentTarget.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`);
     }}>
       <div className="devzard-hero-art" aria-hidden="true">
-        <div className="devzard-hero-art-inner"><img src="/images/devzard-hero-monogram.png" alt="" /></div>
-        <span className="devzard-art-glint" />
+        <TubeField />
         <span className="devzard-art-grid" />
         <span className="devzard-hero-ribbons" />
       </div>

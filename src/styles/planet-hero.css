@@ -181,3 +181,29 @@
   .devzard-hero-signature { margin-top: 32px; }
 }
 .devzard-hero .section-label, .devzard-hero-signature, .devzard-hero-index { font-family: 'Space Grotesk', var(--mono); letter-spacing: .2em; }
+
+/* Cursor-steered 3D tubes frame a restrained, centered Devzard message. */
+.devzard-hero { min-height: min(760px, calc(100svh - 84px)); background: #070b0d; }
+.devzard-hero-art { inset: 0; overflow: hidden; }
+.devzard-tube-field { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; opacity: .9; }
+.devzard-tube-field canvas { display: block; width: 100%; height: 100%; }
+.devzard-hero::before { background: radial-gradient(ellipse at center, #070b0d38 0%, #070b0d63 54%, #070b0dc9 100%), linear-gradient(0deg, #070b0d94, transparent 24%, transparent 76%, #070b0d70); }
+.devzard-hero-ribbons { opacity: .22; }
+.devzard-hero-content { min-height: inherit; display: flex; align-items: center; justify-content: center; text-align: center; padding-block: 72px; }
+.devzard-hero-copy { width: min(760px, 100%); max-width: 760px; padding: 30px 18px; }
+.devzard-hero-copy::before { inset: -10% -8%; background: radial-gradient(ellipse, #070b0db5 0%, #070b0d82 54%, transparent 100%); filter: blur(16px); }
+.devzard-hero-brand { margin-top: 26px; font-size: clamp(24px, 2.8vw, 34px); }
+.devzard-hero-copy h1 { max-width: 760px; margin: 15px auto 0; font-family: 'Newsreader', Georgia, serif; font-size: clamp(42px, 5.2vw, 66px); line-height: 1.02; font-weight: 400; letter-spacing: -.055em; text-wrap: balance; }
+.devzard-hero-copy h1 span { color: #74dce9; font-family: inherit; font-style: italic; }
+.devzard-hero-lede { max-width: 520px; margin: 19px auto 0; font-size: 14px; line-height: 1.8; color: #c0cbd0; font-style: normal; }
+.devzard-hero-actions { justify-content: center; margin-top: 24px; }
+.devzard-hero-actions .button { min-height: 44px; border-radius: 999px; padding-inline: 19px; }
+.devzard-hero-actions .button-primary { background: #d8faff; color: #06191e; box-shadow: 0 0 24px #48cfff25; }
+.devzard-hero-actions .button-primary:hover { box-shadow: 0 0 34px #48cfff5c; transform: translateY(-2px); }
+.devzard-hero-actions .button-quiet { background: #ffffff0a; border-color: #ffffff29; backdrop-filter: blur(12px); }
+.devzard-hero-signature { max-width: 570px; margin: 34px auto 0; text-align: left; }
+.devzard-hero-index { right: clamp(24px, 4vw, 64px); left: auto; transform: none; }
+.devzard-hero::after { background: radial-gradient(ellipse 330px 290px at var(--pointer-x) var(--pointer-y), #37bfff24 0%, #168bff10 37%, transparent 74%); }
+@media (max-width: 900px) { .devzard-hero-content { min-height: 700px; padding: 100px 35px 92px; }.devzard-hero-copy { width: min(680px, 100%); }.devzard-hero-art-inner { display: none; } }
+@media (max-width: 540px) { .devzard-hero-content { min-height: 680px; padding: 92px 20px 80px; }.devzard-hero-copy { padding-inline: 0; }.devzard-hero-brand { margin-top: 21px; }.devzard-hero-copy h1 { font-size: clamp(39px, 11vw, 54px); }.devzard-hero-lede { font-size: 13px; }.devzard-hero-signature { margin-top: 28px; font-size: 7px; }.devzard-hero-index { display: none; } }
+@media (prefers-reduced-motion: reduce) { .devzard-tube-field { opacity: .55; } }
