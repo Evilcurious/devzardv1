@@ -153,7 +153,7 @@ export function mergeSecret(incoming: ChatConfig, stored: ChatConfig): ChatConfi
 export function publicChatProfile(config: ChatConfig, content: CmsContent) {
   return {
     enabled: config.enabled,
-    configured: Boolean(config.apiKey),
+    configured: Boolean(config.baseUrl && (config.apiKey || config.provider === 'custom')),
     name: config.name || 'Devzard AI',
     description: config.description,
     welcome: config.welcome,
@@ -202,7 +202,8 @@ export interface ProviderReply {
  * shape, which is why "custom provider" needs only a base URL + model.
  */
 export async function callProvider(config: ChatConfig, messages: Array<{ role: ChatRole; content: string; time?: string }>): Promise<ProviderReply> {
-  if (!config.apiKey) return { ok: false, content: '', error: 'The chatbot API key has not been configured yet.' };
+  if (!config.apiKey && config.provider !== 'custom') return { ok: false, content: '', error: 'The chatbot API key has not been configured yet.' };
+  if (!config.baseUrl) return { ok: false, content: '', error: 'The provider base URL has not been configured yet.' };
   const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45000);
@@ -211,11 +212,11 @@ export async function callProvider(config: ChatConfig, messages: Array<{ role: C
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.apiKey}`,
+        ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
         ...(config.provider === 'openrouter' ? { 'HTTP-Referer': 'https://devzard.com', 'X-Title': 'Devzard website chat' } : {}),
       },
       body: JSON.stringify({
-        model: config.model,
+        ...(config.model ? { model: config.model } : {}),
         temperature: config.temperature,
         max_tokens: config.maxTokens,
         messages: messages.map(message => ({ role: message.role, content: message.content })),
@@ -253,7 +254,7 @@ export async function callProvider(config: ChatConfig, messages: Array<{ role: C
 export interface ProviderModel { id: string; label: string }
 
 export async function listProviderModels(config: ChatConfig): Promise<{ ok: boolean; models: ProviderModel[]; text: string }> {
-  if (!config.apiKey) return { ok: false, models: [], text: 'Add an API key first — the provider needs it to list models.' };
+  if (!config.apiKey && config.provider !== 'custom') return { ok: false, models: [], text: 'Add an API key first — the provider needs it to list models.' };
   if (!config.baseUrl) return { ok: false, models: [], text: 'A base URL is required for an OpenAI-compatible provider.' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
@@ -261,7 +262,7 @@ export async function listProviderModels(config: ChatConfig): Promise<{ ok: bool
     const response = await fetch(`${config.baseUrl.replace(/\/+$/, '')}/models`, {
       method: 'GET',
       headers: {
-        Authorization: `Bearer ${config.apiKey}`,
+        ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
         ...(config.provider === 'openrouter' ? { 'HTTP-Referer': 'https://devzard.com', 'X-Title': 'Devzard website chat' } : {}),
       },
       signal: controller.signal,
@@ -305,8 +306,8 @@ export async function listProviderModels(config: ChatConfig): Promise<{ ok: bool
 
 /** Test a saved or draft configuration with a short real request. */
 export async function probeProvider(config: ChatConfig): Promise<{ ok: boolean; text: string }> {
-  if (!config.apiKey) return { ok: false, text: 'Add an API key first — the provider needs it to answer.' };
-  if (!config.baseUrl || !config.model) return { ok: false, text: 'A base URL and a model are required for an OpenAI-compatible provider.' };
+  if (!config.apiKey && config.provider !== 'custom') return { ok: false, text: 'Add an API key first — the provider needs it to answer.' };
+  if (!config.baseUrl) return { ok: false, text: 'A base URL is required for an OpenAI-compatible provider.' };
   const reply = await callProvider(config, [
     { role: 'system', content: 'You are a connection test. Reply with exactly: Devzard connection OK.' },
     { role: 'user', content: 'ping', time: new Date().toISOString() },

@@ -92938,7 +92938,7 @@ function mergeSecret(incoming, stored) {
 function publicChatProfile(config2, content) {
   return {
     enabled: config2.enabled,
-    configured: Boolean(config2.apiKey),
+    configured: Boolean(config2.baseUrl && (config2.apiKey || config2.provider === "custom")),
     name: config2.name || "Devzard AI",
     description: config2.description,
     welcome: config2.welcome,
@@ -92971,7 +92971,8 @@ ${knowledge}` : "",
   ].filter(Boolean).join("\n");
 }
 async function callProvider(config2, messages) {
-  if (!config2.apiKey) return { ok: false, content: "", error: "The chatbot API key has not been configured yet." };
+  if (!config2.apiKey && config2.provider !== "custom") return { ok: false, content: "", error: "The chatbot API key has not been configured yet." };
+  if (!config2.baseUrl) return { ok: false, content: "", error: "The provider base URL has not been configured yet." };
   const url2 = `${config2.baseUrl.replace(/\/+$/, "")}/chat/completions`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45e3);
@@ -92980,11 +92981,11 @@ async function callProvider(config2, messages) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${config2.apiKey}`,
+        ...config2.apiKey ? { Authorization: `Bearer ${config2.apiKey}` } : {},
         ...config2.provider === "openrouter" ? { "HTTP-Referer": "https://devzard.com", "X-Title": "Devzard website chat" } : {}
       },
       body: JSON.stringify({
-        model: config2.model,
+        ...config2.model ? { model: config2.model } : {},
         temperature: config2.temperature,
         max_tokens: config2.maxTokens,
         messages: messages.map((message) => ({ role: message.role, content: message.content }))
@@ -93007,7 +93008,7 @@ async function callProvider(config2, messages) {
   }
 }
 async function listProviderModels(config2) {
-  if (!config2.apiKey) return { ok: false, models: [], text: "Add an API key first \u2014 the provider needs it to list models." };
+  if (!config2.apiKey && config2.provider !== "custom") return { ok: false, models: [], text: "Add an API key first \u2014 the provider needs it to list models." };
   if (!config2.baseUrl) return { ok: false, models: [], text: "A base URL is required for an OpenAI-compatible provider." };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2e4);
@@ -93015,7 +93016,7 @@ async function listProviderModels(config2) {
     const response = await fetch(`${config2.baseUrl.replace(/\/+$/, "")}/models`, {
       method: "GET",
       headers: {
-        Authorization: `Bearer ${config2.apiKey}`,
+        ...config2.apiKey ? { Authorization: `Bearer ${config2.apiKey}` } : {},
         ...config2.provider === "openrouter" ? { "HTTP-Referer": "https://devzard.com", "X-Title": "Devzard website chat" } : {}
       },
       signal: controller.signal
@@ -93048,8 +93049,8 @@ async function listProviderModels(config2) {
   }
 }
 async function probeProvider(config2) {
-  if (!config2.apiKey) return { ok: false, text: "Add an API key first \u2014 the provider needs it to answer." };
-  if (!config2.baseUrl || !config2.model) return { ok: false, text: "A base URL and a model are required for an OpenAI-compatible provider." };
+  if (!config2.apiKey && config2.provider !== "custom") return { ok: false, text: "Add an API key first \u2014 the provider needs it to answer." };
+  if (!config2.baseUrl) return { ok: false, text: "A base URL is required for an OpenAI-compatible provider." };
   const reply = await callProvider(config2, [
     { role: "system", content: "You are a connection test. Reply with exactly: Devzard connection OK." },
     { role: "user", content: "ping", time: (/* @__PURE__ */ new Date()).toISOString() }
@@ -93504,7 +93505,7 @@ function createApp(options = {}) {
     try {
       const config2 = await readChatConfig();
       if (!config2.enabled) return fail(res, 503, "The assistant is offline right now. Please email us instead.");
-      if (!config2.apiKey) return res.status(503).json({
+      if (!config2.apiKey && !(config2.provider === "custom" && config2.baseUrl)) return res.status(503).json({
         error: "Devzard AI is warming up right now. Email devzardpk@gmail.com and the team will answer directly.",
         setupRequired: true,
         configured: false

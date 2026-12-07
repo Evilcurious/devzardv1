@@ -50,8 +50,8 @@ export default function ProductsAdmin({ path }: { path: string }) {
             <Field label="Category"><TextInput value={draft.category} onChange={event => setDraft({ ...draft, category: event.target.value })} /></Field>
             <Field label="Status"><Select value={draft.status} onChange={event => setDraft({ ...draft, status: event.target.value as ProductStatus })}><option value="coming_soon">Coming Soon</option><option value="available">Available</option><option value="maintenance">Maintenance</option><option value="archived">Archived</option></Select></Field>
             <Field label="Pricing"><TextInput value={draft.pricing} onChange={event => setDraft({ ...draft, pricing: event.target.value })} /></Field>
-            <Field label="Demo URL"><TextInput value={draft.demoUrl} onChange={event => setDraft({ ...draft, demoUrl: event.target.value })} /></Field>
-            <Field label="Product URL"><TextInput value={draft.productUrl} onChange={event => setDraft({ ...draft, productUrl: event.target.value })} /></Field>
+            <Field label="Demo URL" hint="Optional demo destination, e.g. /products/my-demo or https://demo.example.com"><TextInput value={draft.demoUrl} placeholder="/products/my-demo or https://…" onChange={event => setDraft({ ...draft, demoUrl: event.target.value })} /></Field>
+            <Field label="Product URL" hint="Optional live product destination"><TextInput value={draft.productUrl} placeholder="https://…" onChange={event => setDraft({ ...draft, productUrl: event.target.value })} /></Field>
           </div>
           <Field label="Description"><TextArea rows={5} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} /></Field>
           <div className="admin-inline"><Toggle checked={draft.published} onChange={published => setDraft({ ...draft, published })} label="Published" /><Toggle checked={draft.featured} onChange={featured => setDraft({ ...draft, featured })} label="Featured" /></div>

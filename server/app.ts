@@ -383,7 +383,7 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
     try {
       const config = await readChatConfig();
       if (!config.enabled) return fail(res, 503, 'The assistant is offline right now. Please email us instead.');
-      if (!config.apiKey) return res.status(503).json({
+      if (!config.apiKey && !(config.provider === 'custom' && config.baseUrl)) return res.status(503).json({
         error: 'Devzard AI is warming up right now. Email devzardpk@gmail.com and the team will answer directly.',
         setupRequired: true,
         configured: false,

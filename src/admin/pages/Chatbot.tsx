@@ -17,15 +17,6 @@ const PROVIDER_OPTIONS: Preset[] = [
 /** How long to wait after the last keystroke before asking the provider. */
 const MODEL_LOOKUP_DELAY = 700;
 
-/**
- * Pick a model id. Only ids are ever stored: a provider's display name is a
- * label for the dropdown, never a value sent to the API.
- */
-function pickModel(models: { id: string }[], current: string) {
-  if (current && models.some(item => item.id === current)) return current;
-  return models[0]?.id || current;
-}
-
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
   const minutes = Math.round(diff / 60000);
@@ -125,8 +116,9 @@ export default function ChatbotAdminPage() {
    * the field stays editable and the note says why.
    */
   const keyReady = Boolean(config?.apiKey && config.apiKey.trim().length >= 8) || hasStoredKey;
+  const canLookupModels = keyReady || (config?.provider === 'custom' && Boolean(config.baseUrl));
   useEffect(() => {
-    if (!config || !keyReady || !config.baseUrl) return;
+    if (!config || !canLookupModels || !config.baseUrl) return;
     const signature = `${config.baseUrl}|${config.apiKey}`;
     if (signature === lastLookup.current) return;
     const timer = window.setTimeout(() => {
@@ -144,8 +136,7 @@ export default function ChatbotAdminPage() {
           setModels(reply.models);
           setModelsState('done');
           setModelsNote(`${reply.models.length} models from the provider.`);
-          // Fill an empty or stale model id with a real one straight away.
-          setConfig(current => (current ? { ...current, model: pickModel(reply.models, current.model) } : current));
+          // Keep a blank model blank: compatible endpoints may choose their own default.
         })
         .catch(error => {
           setModelsState('error');
@@ -153,7 +144,7 @@ export default function ChatbotAdminPage() {
         });
     }, MODEL_LOOKUP_DELAY);
     return () => window.clearTimeout(timer);
-  }, [config?.apiKey, config?.baseUrl, keyReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [config?.apiKey, config?.baseUrl, canLookupModels]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loadError) {
     return (
@@ -197,7 +188,7 @@ export default function ChatbotAdminPage() {
                   {modelsState === 'loading' ? 'Asking the provider for its models…'
                     : modelsState === 'done' ? modelsNote
                     : modelsState === 'error' ? 'List unavailable — type the model id'
-                    : 'Paste a key and the list loads itself'}
+                    : config.provider === 'custom' ? 'Model is optional; compatible endpoints may use their own default' : 'Paste a key and the list loads itself'}
                 </small>
               </span>
               <div className="admin-model-input">
@@ -206,11 +197,7 @@ export default function ChatbotAdminPage() {
                     value={models.some(item => item.id === config.model) ? config.model : ''}
                     onChange={event => setConfig({ ...config, model: event.target.value })}
                   >
-                    {/* A saved value that is not in the list stays visible and
-                        selectable, so a working config is never silently lost. */}
-                    {!models.some(item => item.id === config.model) && (
-                      <option value="">{config.model ? `Current: ${config.model}` : 'Choose a model…'}</option>
-                    )}
+                    <option value="">{config.model ? `Current: ${config.model}` : 'Use provider default (leave blank)'}</option>
                     {models.map(item => (
                       <option key={item.id} value={item.id}>
                         {item.label === item.id ? item.id : `${item.label} — ${item.id}`}
@@ -220,14 +207,14 @@ export default function ChatbotAdminPage() {
                 ) : (
                   <TextInput
                     value={config.model}
-                    placeholder="gpt-4o-mini"
+                    placeholder={config.provider === 'custom' ? 'Optional — provider default' : 'gpt-4o-mini'}
                     autoComplete="off"
                     spellCheck={false}
                     onChange={event => setConfig({ ...config, model: event.target.value })}
                   />
                 )}
                 {modelsState === 'loading' && <span className="admin-model-spin" aria-hidden="true" />}
-                {keyReady && config.baseUrl && (
+                {canLookupModels && config.baseUrl && (
                   <button
                     type="button"
                     className="admin-btn ghost small"
@@ -252,11 +239,11 @@ export default function ChatbotAdminPage() {
               {modelsState === 'error' && modelsNote && <em className="admin-model-error">{modelsNote}</em>}
             </div>
           </div>
-          <Field label="Base URL" hint="Anything that speaks POST /chat/completions">
+          <Field label="Base URL" hint={config.provider === 'custom' ? 'OpenAI-compatible API root; API key and model may be blank if your endpoint allows it.' : 'Anything that speaks POST /chat/completions'}>
             <TextInput value={config.baseUrl} placeholder="https://api.openai.com/v1" onChange={event => setConfig({ ...config, baseUrl: event.target.value })} />
           </Field>
           <div className="admin-key-row">
-            <Field label="API key" hint={config.hasApiKey ? 'A key is saved. Paste a new one to replace it.' : 'Stored server-side, masked everywhere else'}>
+            <Field label="API key" hint={config.hasApiKey ? 'A key is saved. Paste a new one to replace it.' : config.provider === 'custom' ? 'Optional for local or unauthenticated compatible endpoints. Stored server-side.' : 'Stored server-side, masked everywhere else'}>
               <div className="admin-key-input">
                 <TextInput
                   type={revealKey ? 'text' : 'password'}

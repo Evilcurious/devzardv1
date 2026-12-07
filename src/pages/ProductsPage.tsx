@@ -25,7 +25,7 @@ const labels: Record<string, string> = {
 export default function ProductsPage() {
   const { content, imageUrl } = useContent();
   const products = content.products.filter(item => item.published && item.status !== 'archived').sort((a, b) => a.order - b.order);
-  const available = products.some(item => item.status === 'available');
+
   return (
     <div className="products-page">
       <div className="cta-grid" aria-hidden="true" />
@@ -33,9 +33,9 @@ export default function ProductsPage() {
         <SiteLink className="back-link" href="/"><Icon name="arrow-left" size={15} />Back to Devzard</SiteLink>
         <header className="products-hero">
           <SectionLabel>DEVZARD / PRODUCTS</SectionLabel>
-          <h1>Products{!available && <span className="products-soon"> Coming soon.</span>}</h1>
-          <p className="products-lede">We're building a suite of business systems designed to help organizations run smarter. {available ? 'A first product is now listed below.' : 'Our products are currently in development.'}</p>
-          <p className="products-note mono">{available ? 'PUBLISHED PRODUCTS' : 'STATUS: IN DEVELOPMENT / LAUNCH DATE TBD'}</p>
+          <h1>Products<span className="products-soon">.</span></h1>
+          <p className="products-lede">Explore business products designed to help organizations run smarter. Select a product below to visit its page or launch a demo.</p>
+          <p className="products-note mono">{products.length ? 'PUBLISHED PRODUCTS' : 'PRODUCTS IN DEVELOPMENT'}</p>
         </header>
         <div className="products-grid">
           {products.map((product, index) => (
@@ -48,11 +48,11 @@ export default function ProductsPage() {
               <h2>{product.name}</h2>
               <p>{product.description}</p>
               {product.pricing && <p className="product-price">{product.pricing}</p>}
-              {product.status === 'available' && product.productUrl && <a className="text-link" href={product.productUrl} target="_blank" rel="noopener noreferrer">Visit product<Icon name="external" size={14} /></a>}
+              {product.status === 'available' && product.productUrl && (product.productUrl.startsWith('/') ? <SiteLink className="text-link" href={product.productUrl}>Visit product<Icon name="arrow" size={14} /></SiteLink> : <a className="text-link" href={product.productUrl} target="_blank" rel="noopener noreferrer">Visit product<Icon name="external" size={14} /></a>)}
               {PRODUCT_PAGES[product.id] ? (
                 <SiteLink className="text-link" href={PRODUCT_DEMOS[product.id] || PRODUCT_PAGES[product.id]}>Try the live demo<Icon name="arrow" size={14} /></SiteLink>
               ) : product.demoUrl ? (
-                <a className="text-link" href={product.demoUrl} target="_blank" rel="noopener noreferrer">Try the live demo<Icon name="arrow" size={14} /></a>
+                product.demoUrl.startsWith('/') ? <SiteLink className="text-link" href={product.demoUrl}>Try the live demo<Icon name="arrow" size={14} /></SiteLink> : <a className="text-link" href={product.demoUrl} target="_blank" rel="noopener noreferrer">Try the live demo<Icon name="arrow" size={14} /></a>
               ) : null}
               <span className="product-card-meta mono">
                 {product.status === 'available' ? 'AVAILABLE' : LIVE_DEMOS.has(product.id) ? 'LIVE DEMO · TALK TO IT' : 'NO PUBLIC BETA / DETAILS ON REQUEST'}
@@ -63,7 +63,7 @@ export default function ProductsPage() {
         <Reveal className="products-next">
           <div>
             <h2>Need business software now?</h2>
-            <p>Our own products are still in development. In the meantime, we build the same kind of systems custom — around your exact workflows.</p>
+            <p>Looking for a product tailored to your business? We build custom systems around your exact workflows.</p>
           </div>
           <div className="products-actions">
             <SiteLink href="/#contact" className="button button-primary">Start a Project<Icon name="arrow" size={17} /></SiteLink>
