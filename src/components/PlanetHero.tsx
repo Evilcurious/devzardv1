@@ -12,6 +12,7 @@ export function PlanetHero() {
         <div className="devzard-hero-art-inner"><img src="/images/devzard-hero-monogram.png" alt="" /></div>
         <span className="devzard-art-glint" />
         <span className="devzard-art-grid" />
+        <span className="devzard-hero-ribbons" />
       </div>
       <div className="container devzard-hero-content">
         <div className="devzard-hero-copy">

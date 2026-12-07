@@ -102,3 +102,29 @@
 @media (max-width: 900px) { .devzard-hero { min-height: auto; }.devzard-hero::before { background: linear-gradient(0deg, #05090b 0%, #05090bf5 18%, #05090b70 51%, #05090b12 100%); }.devzard-hero-art-inner { inset: -4% 0 auto 0; width: 100%; height: 65%; }.devzard-hero-content { display: flex; align-items: flex-end; min-height: 760px; padding-block: 320px 76px; }.devzard-hero-copy { max-width: 680px; margin-inline: auto; padding: 26px 0 0; }.devzard-hero-copy::before { inset: -15% -10% -12%; background: radial-gradient(ellipse at 50% 54%, #05090bf0 0%, #05090bd9 53%, transparent 100%); }.devzard-hero-signature { margin-top: 32px; }.devzard-hero-index { display: none; } }
 @media (max-width: 540px) { .devzard-hero-content { min-height: 700px; padding: 285px 22px 52px; }.devzard-hero-art-inner { inset: -3% 0 auto 0; width: 100%; height: 56%; }.devzard-hero-brand { margin-top: 25px; }.devzard-hero-copy h1 { font-size: clamp(35px, 10vw, 46px); }.devzard-hero-lede { font-size: 13px; }.devzard-hero-signature { font-size: 7px; } }
 @media (prefers-reduced-motion: reduce) { .devzard-hero-art-inner, .devzard-hero-art-inner img, .devzard-hero-copy, .devzard-art-glint { animation: none !important; }.devzard-art-glint { display: none; } }
+
+/* Devzard premium-tech hero: centered editorial composition with dimensional cyan light. */
+.devzard-hero { min-height: min(820px, calc(100svh - 84px)); background: #080c0f; }
+.devzard-hero::before { z-index: 1; background: linear-gradient(180deg, #080c0f66 0%, #080c0f24 24%, #080c0f63 61%, #080c0ff5 100%), radial-gradient(ellipse at 50% 45%, #0c263044, transparent 65%); }
+.devzard-hero-art-inner { inset: 2% 8% 4%; width: 84%; opacity: .48; animation: devzard-art-arrive 1.4s cubic-bezier(.19,1,.22,1) both; }
+.devzard-hero-art-inner img { object-position: center; filter: saturate(.82) contrast(1.08) brightness(.65); }
+.devzard-art-grid { opacity: .2; background-image: linear-gradient(#9cebf20a 1px, transparent 1px), linear-gradient(90deg, #9cebf20a 1px, transparent 1px); mask-image: radial-gradient(ellipse at center, #000, transparent 78%); }
+.devzard-hero-ribbons { position: absolute; inset: 0; opacity: .7; pointer-events: none; background: radial-gradient(ellipse 48% 8% at 50% 46%, transparent 48%, #69e2ef2b 50%, #e3ffff50 51%, #54c9dd1d 53%, transparent 57%), radial-gradient(ellipse 62% 11% at 48% 51%, transparent 48%, #7deafa20 49.5%, #d6ffff3b 50%, #53c4d622 51.5%, transparent 55%); filter: blur(1px); transform: rotate(-12deg); animation: ribbon-drift 18s ease-in-out infinite alternate; }
+.devzard-hero-content { display: flex; justify-content: center; text-align: center; padding-block: clamp(64px, 10vh, 110px); }
+.devzard-hero-copy { grid-column: auto; justify-self: auto; max-width: 850px; padding: 0; }
+.devzard-hero-copy::before { inset: -13% -14%; background: radial-gradient(ellipse, #080c0fc9 0%, #080c0f9c 47%, transparent 76%); }
+.devzard-hero-brand { margin-top: 25px; font-size: clamp(30px, 3.2vw, 43px); }
+.devzard-hero-copy h1 { max-width: none; margin-top: 14px; font-size: clamp(48px, 7.2vw, 92px); font-weight: 400; line-height: .98; letter-spacing: -.075em; }
+.devzard-hero-copy h1 span { color: #79dce8; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 400; letter-spacing: -.055em; }
+.devzard-hero-lede { max-width: 570px; margin: 24px auto 0; color: #b0bdc3; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(16px, 1.5vw, 19px); font-style: italic; line-height: 1.65; }
+.devzard-hero-actions { justify-content: center; margin-top: 32px; gap: 14px; }
+.devzard-hero-actions .button { min-height: 48px; border-radius: 0; padding-inline: 22px; letter-spacing: .12em; transition: transform .5s cubic-bezier(.19,1,.22,1), box-shadow .5s cubic-bezier(.19,1,.22,1), background .5s cubic-bezier(.19,1,.22,1); }
+.devzard-hero-actions .button-primary { background: linear-gradient(135deg, #83e9f0, #28b7cc); color: #061318; box-shadow: 0 0 32px #52d8e722; }
+.devzard-hero-actions .button-primary:hover { transform: translateY(-2px); box-shadow: 0 0 40px #52d8e74d; }
+.devzard-hero-actions .button-quiet { background: #ffffff08; backdrop-filter: blur(20px); border: 1px solid #ffffff18; }
+.devzard-hero-signature { max-width: 560px; margin: 48px auto 0; text-align: left; }
+.devzard-hero-index { left: 50%; transform: translateX(-50%); }
+@keyframes ribbon-drift { from { transform: rotate(-12deg) translate3d(-1%, 0, 0) scale(.98); } to { transform: rotate(-8deg) translate3d(1%, -1%, 0) scale(1.04); } }
+@media (max-width: 900px) { .devzard-hero-content { min-height: min(820px, 100svh); align-items: center; padding: 250px 40px 100px; }.devzard-hero-art-inner { inset: 2% 0 auto; width: 100%; height: 62%; }.devzard-hero-copy { padding: 0; }.devzard-hero-signature { margin-top: 34px; } }
+@media (max-width: 540px) { .devzard-hero-content { min-height: 720px; padding: 205px 22px 90px; }.devzard-hero-art-inner { inset: 2% 0 auto; height: 52%; }.devzard-hero-copy h1 { font-size: clamp(42px, 12vw, 58px); }.devzard-hero-brand { margin-top: 20px; }.devzard-hero-actions { gap: 9px; }.devzard-hero-actions .button { padding-inline: 15px; font-size: 10px; }.devzard-hero-signature { font-size: 7px; } }
+@media (prefers-reduced-motion: reduce) { .devzard-hero-ribbons { animation: none !important; } }
