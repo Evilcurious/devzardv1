@@ -23,10 +23,15 @@ export function PlanetHero() {
         <div className="planet-scene" role="img" aria-label="A softly animated planetary system with orbiting planets">
           <div className="planet-stars" aria-hidden="true" />
           <div className="planet-sun-halo" aria-hidden="true" />
-          <div className="planet-sun" aria-hidden="true"><i /><b /></div>
+          <div className="planet-sun" aria-hidden="true"><i /><b /><em /></div>
           <div className="planet-orbit orbit-one" aria-hidden="true"><i className="orbit-body body-one" /></div>
           <div className="planet-orbit orbit-two" aria-hidden="true"><i className="orbit-body body-two" /></div>
           <div className="planet-orbit orbit-three" aria-hidden="true"><i className="orbit-body body-three" /></div>
+          <div className="planet-orbit orbit-four" aria-hidden="true"><i className="orbit-body body-four" /></div>
+          <span className="planet-signal signal-a" aria-hidden="true" />
+          <span className="planet-signal signal-b" aria-hidden="true" />
+          <span className="planet-corner planet-corner-a" aria-hidden="true" />
+          <span className="planet-corner planet-corner-b" aria-hidden="true" />
           <span className="planet-caption mono" aria-hidden="true">IDEAS IN MOTION / DEVZARD SYSTEMS</span>
           <span className="planet-coordinate mono" aria-hidden="true">31°32′N&nbsp; 74°20′E</span>
         </div>
