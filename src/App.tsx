@@ -7,7 +7,8 @@ import { FeaturedWork } from './components/Work';
 import { Process, Technology, WhyDevzard, FinalCTA, Testimonials } from './components/Agency';
 import { ContactForm } from './components/Contact';
 import { ChatWidget } from './components/ChatWidget';
-import { ChatbotDashboard, openChatFromQuery } from './pages/ChatbotDashboardPage';
+import { ChatPanel } from './components/ChatPanel';
+import { openChatFromQuery } from './pages/ChatbotDashboardPage';
 import type { Service } from './data/site';
 import { useContent } from './cms/context';
 import { toService } from './cms/public';
@@ -30,19 +31,36 @@ function ChatbotBand() {
         <div className="chatbot-band-head">
           <div>
             <p className="section-label"><span className="label-cross">+</span>System 01 / Devzard AI</p>
-            <h2 id="chatbot-band-heading">Meet Devzard AI.<br /><span>The assistant that closes.</span></h2>
+            <h2 id="chatbot-band-heading">Meet Devzard AI.<br /><span>Ask it anything.</span></h2>
           </div>
           <div className="chatbot-band-copy">
-            <p>A chatbot integration for your website — connected to any OpenAI-compatible key from the admin panel, with every visitor limited to 3 messages per 24 hours so conversations stay warm, not endless.</p>
-            <SiteLink href="/products/devzard-chatbot" className="text-link">See the chatbot dashboard<Icon name="arrow" size={15} /></SiteLink>
+            <p>One chat, nothing else. Three messages per visitor every 24 hours, answered from the team's own
+              OpenAI-compatible key, and every transcript saved so you can pick up where you left off.</p>
+            <SiteLink href="/products/devzard-chatbot" className="text-link">How it connects<Icon name="arrow" size={15} /></SiteLink>
           </div>
         </div>
         <div className="chatbot-band-stage">
           <div className="stage-grid" aria-hidden="true" />
-          <ChatbotDashboard compact />
+          <div className="chatbot-band-panel">
+            <div className="chatbot-band-window" aria-hidden="true">
+              <span className="window-dots"><i /><i /><i /></span>
+              <span className="chatbot-band-address mono">devzard / chat</span>
+              <span className="chatbot-band-live mono"><i className="status-dot" />LIVE</span>
+            </div>
+            <ChatPanel compact />
+          </div>
+          <div className="chatbot-band-rail" aria-hidden="true">
+            {[
+              { icon: 'shield' as const, label: 'Server-side key' },
+              { icon: 'clock' as const, label: '3 msgs / 24 h' },
+              { icon: 'database' as const, label: 'History saved' },
+            ].map(item => (
+              <span key={item.label}><Icon name={item.icon} size={12} />{item.label}</span>
+            ))}
+          </div>
         </div>
         <div className="chatbot-band-caption">
-          <span><Icon name="spark" size={13} />Devzard AI is live in the corner of this page — try it.</span>
+          <span><Icon name="spark" size={13} />Live — this is the real assistant, not a screenshot.</span>
           <span className="mono">DEVZARD / PRODUCT_003</span>
         </div>
       </div>

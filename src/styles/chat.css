@@ -362,3 +362,148 @@
   animation: dz-chat-spin .8s linear infinite;
 }
 @keyframes dz-chat-spin { to { transform: rotate(360deg); } }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Inline chat panel — the homepage band and the product page
+   One conversation, no dashboard. Compact by default so the section stays
+   small; the product page gets a little more room.
+   ───────────────────────────────────────────────────────────────────────── */
+
+.dz-chat-inline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #ffffff14;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #12181d, #0d1216);
+  box-shadow: 0 30px 70px #0007, 0 0 0 1px #0006;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(14px) scale(.99);
+  transition: opacity .5s cubic-bezier(.2,.65,.3,1), transform .5s cubic-bezier(.2,.65,.3,1);
+}
+.dz-chat-inline.is-in { opacity: 1; transform: none; }
+.dz-chat-inline::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 50% 0%, #23c7d910, transparent 70%);
+  pointer-events: none;
+}
+.dz-chat-inline.is-compact { height: 392px; }
+.dz-chat-inline:not(.is-compact) { height: 470px; width: 100%; }
+
+.dz-chat-inline-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 13px;
+  border-bottom: 1px solid #ffffff0d;
+  background: #ffffff02;
+}
+.dz-chat-inline-head > div { min-width: 0; flex: 1; }
+.dz-chat-inline-head strong { display: block; font-size: 12.5px; color: #eef6f8; letter-spacing: -.1px; }
+.dz-chat-inline-head > div > span { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 10px; color: #7f929c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-chat-inline-head .status-dot { width: 5px; height: 5px; box-shadow: 0 0 6px #6cdee8aa; }
+.dz-chat-inline .dz-chat-avatar { width: 32px; height: 32px; border-radius: 9px; }
+
+.dz-chat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid #6cdee830;
+  border-radius: 999px;
+  background: #6cdee80a;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #8ee4ec;
+}
+.dz-chat-badge.is-warn { border-color: #e2b15a38; background: #e2b15a0a; color: #e3c489; }
+
+.dz-chat-inline-body {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 13px 13px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  scrollbar-width: thin;
+  scrollbar-color: #2c363e transparent;
+}
+.dz-chat-inline .dz-chat-bubble { max-width: 90%; font-size: 12px; }
+.dz-chat-inline .dz-chat-welcome .dz-chat-bubble { max-width: 100%; }
+.dz-chat-inline .dz-chat-quick { gap: 5px; }
+.dz-chat-inline .dz-chat-quick button { font-size: 10.5px; padding: 6px 10px; }
+
+.dz-chat-inline .dz-chat-composer { margin: 0 11px 0; }
+.dz-chat-inline .dz-chat-composer textarea { font-size: 12px; }
+
+.dz-chat-inline-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px 9px;
+  font-size: 8.5px;
+  color: #5b6873;
+}
+.dz-chat-inline-footer .status-dot { width: 4px; height: 4px; }
+.dz-chat-inline-footer > span:last-child { margin-left: auto; font-family: var(--mono); font-size: 7.5px; letter-spacing: .08em; text-transform: uppercase; color: #4d5a64; }
+
+.dz-chat-inline-foot { display: flex; align-items: center; gap: 6px; padding: 2px 2px 0; font-size: 9px; color: #5d6b75; }
+.dz-chat-inline-foot .status-dot { width: 4px; height: 4px; }
+
+.dz-chat-inline-load {
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border-radius: 50%;
+  border: 2px solid #6cdee820;
+  border-top-color: #6cdee8;
+  animation: dz-chat-spin .9s linear infinite;
+}
+.dz-chat-inline-body:has(.dz-chat-inline-load) { display: grid; place-items: center; }
+
+/* Message entrance + typing shimmer, shared by both surfaces. */
+.dz-chat-pop { animation: dz-chat-pop 360ms cubic-bezier(.2,.7,.3,1) both; }
+@keyframes dz-chat-pop {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Slimmer floating widget: chat, chrome kept at a minimum. */
+.dz-chat-head { padding: 11px 12px; gap: 9px; }
+.dz-chat-head .dz-chat-avatar { width: 31px; height: 31px; border-radius: 9px; }
+.dz-chat-head strong { font-size: 12.5px; }
+.dz-chat-head > div > span { font-size: 9.5px; }
+.dz-chat-panel { width: min(360px, calc(100vw - 24px)); height: min(520px, calc(100dvh - 140px)); border-radius: 13px; }
+.dz-chat-log { padding: 13px 12px 8px; gap: 8px; }
+.dz-chat-panel .dz-chat-bubble { font-size: 11.5px; padding: 9px 11px; }
+.dz-chat-panel .dz-chat-composer { margin: 0 10px; }
+.dz-chat-panel .dz-chat-composer textarea { font-size: 11.5px; }
+.dz-chat-panel .dz-chat-foot { padding: 7px 12px 9px; font-size: 8.5px; }
+.dz-chat-fab { min-height: 46px; padding: 0 15px 0 13px; font-size: 11.5px; gap: 8px; }
+.dz-chat-panel .dz-chat-badge { padding: 3px 7px; font-size: 7.5px; }
+
+@media (max-width: 600px) {
+  .dz-chat-inline.is-compact { height: 360px; }
+  .dz-chat-inline:not(.is-compact) { height: 430px; }
+  .dz-chat-inline .dz-chat-bubble { font-size: 11.5px; }
+  .dz-chat-badge { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-chat-inline, .dz-chat-pop { animation: none; transition: none; opacity: 1; transform: none; }
+}
