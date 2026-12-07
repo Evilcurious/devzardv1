@@ -1,11 +1,12 @@
 /* Ambient orbital hero — purely time-based; no scroll hooks or pinning. */
 .planet-hero { position: relative; min-height: min(700px, calc(100svh - 84px)); overflow: hidden; border-bottom: 1px solid #ffffff12; background: #0c1014; isolation: isolate; }
 .planet-hero-grid { position: absolute; inset: 0; z-index: -1; opacity: .32; background-image: linear-gradient(#7be2ed0a 1px, transparent 1px), linear-gradient(90deg, #7be2ed0a 1px, transparent 1px); background-size: 64px 64px; mask-image: linear-gradient(90deg, transparent, #000 35%, #000); }
-.planet-hero-inner { min-height: inherit; display: grid; grid-template-columns: minmax(320px, .9fr) minmax(440px, 1.1fr); align-items: center; gap: clamp(24px, 5vw, 82px); padding-block: 45px 54px; }
+.planet-hero-inner { min-height: inherit; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(380px, .85fr); align-items: center; gap: clamp(24px, 3vw, 42px); padding-block: 45px 54px; }
 .planet-hero-copy { position: relative; z-index: 2; max-width: 590px; }
 .planet-wordmark { margin-top: 33px; font-size: clamp(32px, 4vw, 44px); line-height: 1; font-weight: 650; letter-spacing: -.065em; }
 .planet-wordmark span { color: var(--accent); }
-.planet-hero-copy h1 { margin-top: 16px; max-width: 650px; font-size: clamp(38px, 5.2vw, 64px); font-weight: 530; line-height: 1.12; letter-spacing: -.06em; }
+.planet-hero-copy h1 { margin-top: 16px; max-width: 100%; font-size: clamp(38px, 4.1vw, 52px); font-weight: 530; line-height: 1.12; letter-spacing: -.06em; }
+@media (min-width: 1120px) { .planet-hero-copy h1, .planet-hero-copy h1 span { white-space: nowrap; } }
 .planet-hero-copy h1 span { color: #76d9e3; }
 .planet-hero-lede { max-width: 490px; margin-top: 20px; font-size: 14px; line-height: 1.9; color: #91a0ae; }
 .planet-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px; }
