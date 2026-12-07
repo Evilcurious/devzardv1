@@ -8,7 +8,7 @@ const FRAME_LABELS = ['Product overview', 'Designed around real workflows', 'Cle
 export function ProductGallery({ product }: { product: CmsProduct }) {
   const { imageUrl } = useContent();
   const gallery = (product.galleryImageIds || []).map(imageUrl).filter(Boolean).slice(0, 5);
-  const cover = imageUrl(product.imageId);
+  const cover = imageUrl(product.imageId) || (product.id === 'PRODUCT_002' ? '/images/devzard-chatbot-product-cover.png' : '');
   const images = gallery.length ? gallery : cover ? [cover] : [];
   const slideCount = images.length || 4;
   const [active, setActive] = useState(0);

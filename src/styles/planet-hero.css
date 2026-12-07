@@ -225,3 +225,22 @@
 @media (max-width: 540px) { .devzard-hero-corner-label { top: 24px; right: 20px; }.devzard-hero-corner-label .section-label { font-size: 7px; letter-spacing: .13em; } }
 .devzard-rays-field { opacity: .92; }
 @media (prefers-reduced-motion: reduce) { .devzard-rays-field { opacity: .72; } }
+
+/* New Devzard-specific 3D orbital object layered into the rising light field. */
+.devzard-hero-art { z-index: 1; }
+.devzard-hero-sculpture { position: absolute; z-index: 1; left: 50%; top: 50%; width: min(58vw, 700px); aspect-ratio: 1; transform: translate(-50%,-50%) perspective(1000px); transform-style: preserve-3d; opacity: .27; pointer-events: none; }
+.sculpture-core { position: absolute; left: 50%; top: 50%; width: 19%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%,-50%) translateZ(32px); background: radial-gradient(circle at 32% 25%,#e5fdff 0,#62e5f2 8%,#1385a6 37%,#071c31 73%,#040b12); box-shadow: 0 0 28px #61ddec9c,0 0 100px #2bbbdc4d,inset -12px -14px 20px #06121c,inset 5px 4px 13px #e6ffffb3; animation: sculpture-breath 5.5s ease-in-out infinite alternate; }
+.sculpture-orbit { position: absolute; left: 50%; top: 50%; width: 76%; height: 29%; border: 1px solid #8beefa9c; border-radius: 50%; box-shadow: 0 0 18px #48d7eb2c,inset 0 0 15px #48d7eb16; }
+.sculpture-orbit-a { transform: translate(-50%,-50%) rotateX(64deg) rotateZ(-18deg); animation: sculpture-orbit-a 22s linear infinite; }
+.sculpture-orbit-b { width: 88%; height: 40%; border-color: #4385d485; transform: translate(-50%,-50%) rotateX(69deg) rotateZ(43deg); animation: sculpture-orbit-b 28s linear infinite; }
+.sculpture-orbit-c { width: 64%; height: 58%; border-color: #9df5ff61; transform: translate(-50%,-50%) rotateY(68deg) rotateZ(-23deg); animation: sculpture-orbit-c 25s linear infinite; }
+.sculpture-satellite { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; border: 1px solid #e2fcff; border-radius: 50%; background: #52d9ed; box-shadow: 0 0 16px 4px #46d9ed8c; }
+.sculpture-satellite-a { animation: satellite-a 22s linear infinite; }.sculpture-satellite-b { width: 7px; height: 7px; background: #9bbdff; box-shadow: 0 0 13px 3px #699dff88; animation: satellite-b 28s linear infinite; }
+@keyframes sculpture-breath { from { transform: translate(-50%,-50%) translateZ(22px) scale(.94); } to { transform: translate(-50%,-50%) translateZ(48px) scale(1.04); } }
+@keyframes sculpture-orbit-a { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes sculpture-orbit-b { from { rotate: 360deg; } to { rotate: 0deg; } }
+@keyframes sculpture-orbit-c { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes satellite-a { from { transform: rotate(0deg) translateX(min(38vw,260px)) rotate(0deg); } to { transform: rotate(360deg) translateX(min(38vw,260px)) rotate(-360deg); } }
+@keyframes satellite-b { from { transform: rotate(180deg) translateX(min(30vw,210px)) rotate(-180deg); } to { transform: rotate(540deg) translateX(min(30vw,210px)) rotate(-540deg); } }
+@media (max-width: 700px) { .devzard-hero-sculpture { width: 100vw; top: 38%; opacity: .2; }.sculpture-satellite { width: 8px; height: 8px; } }
+@media (prefers-reduced-motion: reduce) { .sculpture-core,.sculpture-orbit,.sculpture-satellite { animation: none !important; } }

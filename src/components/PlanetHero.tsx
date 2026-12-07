@@ -12,6 +12,7 @@ export function PlanetHero() {
       <div className="devzard-hero-corner-label"><SectionLabel>DEVZARD / DIGITAL SYSTEMS</SectionLabel></div>
       <div className="devzard-hero-art" aria-hidden="true">
         <RaysField />
+        <div className="devzard-hero-sculpture" aria-hidden="true"><span className="sculpture-core" /><span className="sculpture-orbit sculpture-orbit-a" /><span className="sculpture-orbit sculpture-orbit-b" /><span className="sculpture-orbit sculpture-orbit-c" /><span className="sculpture-satellite sculpture-satellite-a" /><span className="sculpture-satellite sculpture-satellite-b" /></div>
         <span className="devzard-art-grid" />
       </div>
       <div className="container devzard-hero-content">

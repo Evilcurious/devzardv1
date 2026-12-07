@@ -39,9 +39,9 @@ export default function ProductsPage() {
           <p className="products-note mono">{products.length ? 'PUBLISHED PRODUCTS' : 'PRODUCTS IN DEVELOPMENT'}</p>
         </header>
         <div className="products-grid">
-          {products.map(product => (
+          {products.map((product, index) => (
             <article className="product-card" key={product.id}>
-              {imageUrl(product.imageId) && <SiteLink className="product-card-image-link" href={productDetailHref(product.id)} aria-label={`Learn about ${product.name}`}><img className="product-card-image" src={imageUrl(product.imageId)} alt="" /></SiteLink>}
+              {imageUrl(product.imageId) || product.id === 'PRODUCT_002' ? <SiteLink className="product-card-image-link" href={productDetailHref(product.id)} aria-label={`Learn about ${product.name}`}><img className="product-card-image" src={imageUrl(product.imageId) || '/images/devzard-chatbot-product-cover.png'} alt="" /></SiteLink> : <SiteLink className={`product-card-image-link product-card-preview product-card-preview-${index % 4}`} href={productDetailHref(product.id)} aria-label={`Learn about ${product.name}`}><span className="product-preview-glow" /><span className="product-preview-window"><i /><i /><i /><b /><b /><b /></span><span className="product-preview-orbit" /></SiteLink>}
               <div className="product-card-top">
                 <span className="mono">{product.category || product.id}</span>
                 <span className="product-status"><i className="status-dot" />{labels[product.status] || product.status}</span>
