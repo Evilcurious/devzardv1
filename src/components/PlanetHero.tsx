@@ -7,7 +7,11 @@ export function PlanetHero() {
   const { content } = useContent();
   const home = content.homepage;
   return (
-    <section className="devzard-hero" aria-labelledby="planet-hero-title">
+    <section className="devzard-hero" aria-labelledby="planet-hero-title" onPointerMove={(event) => {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      event.currentTarget.style.setProperty('--pointer-x', `${event.clientX - bounds.left}px`);
+      event.currentTarget.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`);
+    }}>
       <div className="devzard-hero-art" aria-hidden="true">
         <div className="devzard-hero-art-inner"><img src="/images/devzard-hero-monogram.png" alt="" /></div>
         <span className="devzard-art-glint" />

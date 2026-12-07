@@ -128,3 +128,13 @@
 @media (max-width: 900px) { .devzard-hero-content { min-height: min(820px, 100svh); align-items: center; padding: 250px 40px 100px; }.devzard-hero-art-inner { inset: 2% 0 auto; width: 100%; height: 62%; }.devzard-hero-copy { padding: 0; }.devzard-hero-signature { margin-top: 34px; } }
 @media (max-width: 540px) { .devzard-hero-content { min-height: 720px; padding: 205px 22px 90px; }.devzard-hero-art-inner { inset: 2% 0 auto; height: 52%; }.devzard-hero-copy h1 { font-size: clamp(42px, 12vw, 58px); }.devzard-hero-brand { margin-top: 20px; }.devzard-hero-actions { gap: 9px; }.devzard-hero-actions .button { padding-inline: 15px; font-size: 10px; }.devzard-hero-signature { font-size: 7px; } }
 @media (prefers-reduced-motion: reduce) { .devzard-hero-ribbons { animation: none !important; } }
+
+/* Full-bleed brand artwork with a subtle pointer-following blue light bloom. */
+.devzard-hero { --pointer-x: 50%; --pointer-y: 48%; }
+.devzard-hero::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: radial-gradient(ellipse 260px 230px at var(--pointer-x) var(--pointer-y), #42cfff44 0%, #168bff20 34%, transparent 74%); mix-blend-mode: screen; transition: background-position .12s ease-out; }
+.devzard-hero-art-inner { inset: 0; width: 100%; height: 100%; opacity: .62; }
+.devzard-hero-art-inner img { width: 100%; height: 100%; object-fit: cover; object-position: center 50%; filter: saturate(.82) contrast(1.08) brightness(.58); }
+.devzard-hero::before { background: linear-gradient(180deg, #080c0f4a 0%, #080c0f29 22%, #080c0f54 60%, #080c0fe8 100%), radial-gradient(ellipse at 50% 45%, #0c263022, transparent 65%); }
+@media (max-width: 900px) { .devzard-hero-art-inner { inset: 0; width: 100%; height: 100%; }.devzard-hero-art-inner img { object-position: center; } }
+@media (max-width: 540px) { .devzard-hero-art-inner { inset: 0; height: 100%; } }
+@media (hover: none), (prefers-reduced-motion: reduce) { .devzard-hero::after { background: radial-gradient(ellipse 260px 230px at 50% 48%, #42cfff1a 0%, transparent 74%); } }
