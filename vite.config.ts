@@ -13,9 +13,13 @@ const __dirname = path.dirname(__filename);
 export default defineConfig({
   plugins: [react(), tailwindcss(), adminApiPlugin(), viteSingleFile()],
   appType: "spa",
+  // The sandbox preview is proxied under *.e2b.app; allow that host so the
+  // dev server does not reject the proxied request.
+  server: { allowedHosts: [".e2b.app", "localhost"] },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
     },
   },
 });
+
