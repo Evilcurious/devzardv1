@@ -1,7 +1,9 @@
 // Server-only environment access. These values must never be sent to the client
 // or prefixed with VITE_. Do not import this module from anything under src/.
 
-export const DATABASE_URL = process.env.DATABASE_URL?.trim() || '';
+// Supabase (or any plain PostgreSQL) takes precedence over the Neon URL: a
+// connection string there is an explicit choice for this deployment.
+export const DATABASE_URL = (process.env.SUPABASE_DATABASE_URL || process.env.DATABASE_URL || '').trim();
 export const BLOB_READ_WRITE_TOKEN = process.env.BLOB_READ_WRITE_TOKEN?.trim() || '';
 export const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim().toLowerCase() || '';
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';

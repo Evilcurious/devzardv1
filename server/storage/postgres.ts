@@ -1,4 +1,5 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
+import pg from 'pg';
 import { SEED } from '../../src/cms/seed';
 import type { CmsContent } from '../../src/cms/types';
 import { contentSchema } from '../validate';
@@ -6,6 +7,11 @@ import type { AuditEvent, AuthRecord, ChatConversation, MediaRecord, SessionReco
 
 // Each editable collection is a table. Homepage + settings are single-row JSON
 // documents. Everything is written through parameterized queries only.
+//
+// The same driver speaks to Neon (HTTP driver) and to any plain PostgreSQL —
+// including Supabase — through `pg`. Supabase's shared pooler requires the
+// prepared-statement cache to be off, so the pg path runs in simple-query mode
+// with one client per operation, which is also what serverless functions want.
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS collections (
   name TEXT PRIMARY KEY,
@@ -65,20 +71,58 @@ const COLLECTIONS = ['projects', 'products', 'services', 'technologies', 'team',
 
 type QueryFn = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
 
+function isNeon(connectionString: string) {
+  return /neon\.(tech|build|dev)/i.test(connectionString) || /[?&]channel_binding=/i.test(connectionString);
+}
+
+/**
+ * Plain PostgreSQL over `pg` (Supabase, RDS, a local server…).
+ *
+ * A fresh client per call keeps serverless invocations independent and avoids
+ * sharing an idle socket between them. The pooler in front of Supabase runs in
+ * transaction mode, where a cached prepared statement can land on a different
+ * backend — so `prepare` is always false.
+ */
+function pgQuery(connectionString: string): QueryFn {
+  return async (text, params = []) => {
+    const client = new pg.Client({
+      connectionString,
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 15000,
+      query_timeout: 15000,
+    });
+    await client.connect();
+    try {
+      // Extended protocol when there are parameters, plain text when there are
+      // none — DDL without placeholders is sent unprepared, which every pooler
+      // in front of Postgres accepts.
+      const result = params.length
+        ? await client.query(text, params)
+        : await client.query({ text, queryMode: 'simple' } as pg.QueryConfig);
+      return result.rows as Record<string, unknown>[];
+    } finally {
+      await client.end().catch(() => {});
+    }
+  };
+}
+
 export class PostgresStorage implements Storage {
   private run: QueryFn;
 
   constructor(connectionString: string, query?: QueryFn) {
     if (query) {
       this.run = query;
-    } else {
+    } else if (isNeon(connectionString)) {
       const sql: NeonQueryFunction<false, false> = neon(connectionString);
       this.run = (text, params = []) => sql.query(text, params) as Promise<Record<string, unknown>[]>;
+    } else {
+      this.run = pgQuery(connectionString);
     }
   }
 
   async init() {
-    // neon() splits on statement boundaries via the http driver; run each DDL alone.
+    // Postgres rejects multi-statement prepared queries; run each DDL alone so
+    // the same code works over the Neon HTTP driver and a plain pg client.
     for (const statement of SCHEMA.split(';').map(part => part.trim()).filter(Boolean)) {
       await this.run(`${statement};`);
     }

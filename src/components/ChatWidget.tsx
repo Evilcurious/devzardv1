@@ -6,13 +6,22 @@ import { Icon } from './ui';
 /**
  * Devzard AI — the floating assistant.
  *
- * The conversation lives on the server, keyed by an httpOnly visitor cookie,
- * so the 3-messages-per-24-hours limit cannot be reset by clearing a local
- * counter. The widget only ever shows the public profile: it never receives
- * the API key, the model or the provider.
+ * The conversation lives in Postgres, keyed by an httpOnly visitor cookie, so
+ * the 3-messages-per-24-hours limit cannot be reset by clearing a local
+ * counter — and the transcript comes back after a reload or a return visit.
+ * The widget only ever shows the public profile: it never receives the API
+ * key, the model or the provider.
  */
 
 const STORAGE_KEY = 'dz_chat_conversation';
+
+type History = {
+  conversationId: string;
+  messages: ChatMessage[];
+  remaining: number | null;
+  resetAt: string | null;
+  updatedAt: string | null;
+};
 
 type Phase = 'closed' | 'open';
 
@@ -36,6 +45,8 @@ export function ChatWidget() {
   const [resetAt, setResetAt] = useState<string | null>(null);
   const [limitHit, setLimitHit] = useState(false);
   const [nudge, setNudge] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   const open = useCallback(() => {
     document.querySelectorAll('dialog[open]').forEach(dialog => (dialog as HTMLDialogElement).close());
@@ -55,6 +66,51 @@ export function ChatWidget() {
     } catch { /* ignore an unreadable cache */ }
     return () => { active = false; };
   }, []);
+
+  const persist = useCallback((id: string) => {
+    setConversationId(id);
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ id })); } catch { /* storage may be blocked */ }
+  }, []);
+
+  const applyHistory = useCallback((history: History) => {
+    const seen = history.messages.filter(item => item.role !== 'system');
+    setMessages(seen);
+    setRestored(seen.length > 0);
+    setRemaining(history.remaining);
+    setResetAt(history.resetAt);
+    setLimitHit(history.remaining === 0);
+    if (history.conversationId) persist(history.conversationId);
+  }, [persist]);
+
+  const refreshHistory = useCallback(async () => {
+    setRestoring(true);
+    try { applyHistory(await api.chatHistory() as History); }
+    catch { /* keep whatever is on screen */ }
+    finally { setRestoring(false); }
+  }, [applyHistory]);
+
+  // The transcript lives server-side: pull it on mount (reload) and again the
+  // first time the panel opens (a returning visitor, possibly another tab).
+  const booted = useRef(false);
+  useEffect(() => {
+    if (booted.current || !profile) return;
+    booted.current = true;
+    void refreshHistory();
+  }, [profile, refreshHistory]);
+
+  const opened = useRef(false);
+  useEffect(() => {
+    if (phase !== 'open') return;
+    if (!opened.current) { opened.current = true; return; }
+    void refreshHistory();
+  }, [phase, refreshHistory]);
+
+  // Re-sync when the visitor comes back to the tab (left the site and returned).
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible' && phase === 'open') void refreshHistory(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [phase, refreshHistory]);
 
   // A gentle invitation, once per visit, never over a modal.
   useEffect(() => {
@@ -76,11 +132,6 @@ export function ChatWidget() {
     const node = scroller.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [messages, busy, phase]);
-
-  const persist = useCallback((id: string) => {
-    setConversationId(id);
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ id })); } catch { /* storage may be blocked */ }
-  }, []);
 
   const send = async (raw: string, quick = false) => {
     const message = raw.trim();
@@ -171,7 +222,10 @@ export function ChatWidget() {
                 </div>
               </div>
             )}
-            {profile.configured && profile.quickReplies.length > 0 && messages.length === 0 && (
+            {restoring && messages.length === 0 && (
+              <div className="dz-chat-restoring" role="status"><i /><span>Restoring your conversation…</span></div>
+            )}
+            {profile.configured && profile.quickReplies.length > 0 && messages.length === 0 && !restoring && (
               <div className="dz-chat-quick">
                 {profile.quickReplies.map(reply => (
                   <button key={reply} type="button" disabled={composerDisabled} onClick={() => send(reply, true)}>{reply}</button>
@@ -225,7 +279,7 @@ export function ChatWidget() {
           </form>
           <footer className="dz-chat-foot">
             <i className="status-dot" /> Powered by Devzard AI
-            <span>{profile.messageLimit} messages / {profile.windowHours}h</span>
+            <span>{restored ? 'History saved' : `${profile.messageLimit} messages / ${profile.windowHours}h`}</span>
           </footer>
         </section>
       )}

@@ -312,13 +312,49 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
 
   const chatLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many messages. Please try again in a few minutes.' } });
 
+  const chatOfflineProfile = () => ({ enabled: false, configured: false, name: 'Devzard AI', description: 'Chatbot integration for your website', welcome: DEFAULT_CHAT_CONFIG.welcome, quickReplies: [], messageLimit: 3, windowHours: 24, contactEmail: 'devzardpk@gmail.com', contactPhone: '' });
+
   app.get('/api/chat/public', async (_req, res) => {
     try {
       const config = await readChatConfig();
       const content = await getStorage().readContent();
       res.json(publicChatProfile(config, content));
     } catch {
-      res.json({ enabled: false, configured: false, name: 'Devzard AI', description: 'Chatbot integration for your website', welcome: DEFAULT_CHAT_CONFIG.welcome, quickReplies: [], messageLimit: 3, windowHours: 24, contactEmail: 'devzardpk@gmail.com', contactPhone: '' });
+      res.json(chatOfflineProfile());
+    }
+  });
+
+  /**
+   * The visitor's side of the conversation, restored on every page load.
+   *
+   * The browser only ever holds an httpOnly cookie; the transcript lives in
+   * Postgres, so a reload, a new tab or a return visit shows the same history
+   * and the remaining message allowance — including the limit reached state —
+   * instead of starting over.
+   */
+  app.get('/api/chat/history', async (req, res) => {
+    try {
+      const config = await readChatConfig();
+      const visitorId = String(req.cookies?.[CHAT_COOKIE] || '');
+      let conversation: ChatConversation | null = null;
+      if (/^[\w-]{16,64}$/.test(visitorId)) {
+        const all = await getStorage().readChatConversations(MAX_STORED_CONVERSATIONS);
+        conversation = all.find(item => item.visitor.id === visitorId) ?? null;
+      }
+      const messages = (conversation?.messages ?? []).filter(item => item.role !== 'system');
+      const used = conversation ? messagesInWindow(conversation.messages, config.windowHours) : 0;
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        conversationId: conversation?.id ?? '',
+        messages,
+        remaining: config.messageLimit > 0 ? Math.max(0, config.messageLimit - used) : null,
+        limit: config.messageLimit,
+        windowHours: config.windowHours,
+        resetAt: conversation ? windowResetAt(conversation.messages, config.windowHours) : null,
+        updatedAt: conversation?.updatedAt ?? null,
+      });
+    } catch {
+      res.json({ conversationId: '', messages: [], remaining: null, limit: 3, windowHours: 24, resetAt: null, updatedAt: null });
     }
   });
 

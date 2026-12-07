@@ -328,7 +328,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dz-chat-nudge, .dz-chat-panel, .dz-chat-fab-glow, .dz-chat-nudge-dot, .dz-chat-typing i { animation: none; }
+  .dz-chat-nudge, .dz-chat-panel, .dz-chat-fab-glow, .dz-chat-nudge-dot, .dz-chat-typing i, .dz-chat-restoring i { animation: none; }
 }
 
 .dz-chat-setup {
@@ -344,3 +344,21 @@
 .dz-chat-setup strong { display: block; font-size: 11.5px; color: #f0ddb2; }
 .dz-chat-setup p { margin-top: 4px; font-size: 11px; line-height: 1.6; color: #ad9f80; }
 .dz-chat-setup a { color: #8ee4ec; text-decoration: underline; text-underline-offset: 2px; }
+
+.dz-chat-restoring {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px 4px;
+  font-size: 11px;
+  color: #7f949c;
+}
+.dz-chat-restoring i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #6cdee833;
+  border-top-color: #6cdee8;
+  animation: dz-chat-spin .8s linear infinite;
+}
+@keyframes dz-chat-spin { to { transform: rotate(360deg); } }

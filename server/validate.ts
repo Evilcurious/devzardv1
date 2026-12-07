@@ -1,8 +1,11 @@
 import { z } from 'zod';
 
+// Accepts absolute http(s) URLs and same-site paths ("/products/x"), which is
+// what demo links inside the product catalogue use.
 const httpUrl = z.string().refine(value => {
   const trimmed = value.trim();
   if (!trimmed) return true;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
   try {
     const url = new URL(trimmed);
     return url.protocol === 'http:' || url.protocol === 'https:';

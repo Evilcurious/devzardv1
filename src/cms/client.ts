@@ -48,6 +48,10 @@ export const api = {
     return response.json();
   }),
   chatSend: (id: string, message: string) => request('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, message }) }),
+  chatHistory: () => fetch('/api/chat/history', { credentials: 'include', cache: 'no-store' }).then(response => {
+    if (!response.ok) throw new Error('unavailable');
+    return response.json();
+  }),
   chatAdmin: () => request('/api/admin/chat'),
   chatSave: (config: unknown) => request('/api/admin/chat', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) }),
   chatTest: (config: unknown) => request('/api/admin/chat/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ config }) }),

@@ -136,6 +136,24 @@ Visit `/admin`. The public site and admin UI are separate routes. Admin mutation
 
 DeepHQ remains the shipped featured Work project. Alwazir is not in the public seed.
 
+## Persistence (Supabase / Neon / PostgreSQL)
+
+Content, the admin account and the Devzard AI transcripts live in PostgreSQL.
+
+- Set `SUPABASE_DATABASE_URL` (preferred) or `DATABASE_URL` to any PostgreSQL
+  connection string. Supabase's transaction pooler URL works as-is:
+  `postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres`
+- Tables are created on first boot (`collections`, `documents`, `admin_users`,
+  `admin_sessions`, `audit_log`, `chatbot_settings`, `chatbot_conversations`,
+  `media`), so a fresh database needs no manual migration.
+- Every visitor's chat is stored against an HttpOnly `dz_chat_visitor` cookie,
+  so the transcript (and the remaining message allowance) returns after a
+  reload, a new tab, or a later visit — including on another day.
+- If the database is unreachable, the API falls back to `server/data` instead
+  of failing or overwriting content with seed data; the next successful call
+  uses the database again. Serverless disk is not persistent, so the database
+  is what makes history survive on Vercel.
+
 ## Devzard AI (website chatbot)
 
 A floating assistant on the public site, plus its product page at `/products/devzard-chatbot` and a homepage band (`#chatbot`), and a full admin screen at `/admin/chatbot`.
