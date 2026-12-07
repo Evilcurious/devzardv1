@@ -65,7 +65,7 @@ export function ChatPanel({ compact = false }: { compact?: boolean }) {
           <strong>{profile.name}</strong>
           <span><i className="status-dot" />{profile.description}</span>
         </div>
-        <span className="dz-chat-availability"><i />Online</span>
+        {!setup && <span className="dz-chat-availability"><i />Online</span>}
       </header>
 
       <div className="dz-chat-inline-body" ref={scroller} aria-live="polite">

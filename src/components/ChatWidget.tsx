@@ -94,7 +94,7 @@ export function ChatWidget() {
               <strong>{profile.name}</strong>
               <span><i className="status-dot" />{profile.description}</span>
             </div>
-            <span className="dz-chat-availability"><i />Online</span>
+            {!setup && <span className="dz-chat-availability"><i />Online</span>}
             <button type="button" className="dz-chat-close" onClick={() => setPhase('closed')} aria-label="Close chat"><Icon name="close" size={15} /></button>
           </header>
 

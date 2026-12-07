@@ -39,12 +39,12 @@ A responsive, original software agency website built with React, TypeScript, Vit
 ## Architecture
 
 ```
-Public site (/)  ─┐                        ┌─► Neon PostgreSQL (content, admin, sessions, audit, media metadata)
-                  ├─► Express API (server/) ┤
+Public site (/)  ─┐                        ┌─► Supabase PostgreSQL (content, admin, sessions, audit,
+                  ├─► Express API (server/) ┤   media metadata, chatbot config + conversations)
 Admin (/admin)   ─┘                        └─► Vercel Blob (image binaries)
 ```
 
-- `server/` holds the API. Content, admin users, sessions, the audit log, and media metadata live in Neon PostgreSQL via `DATABASE_URL`.
+- `server/` holds the API. Content, admin users, sessions, the audit log, and media metadata live in Supabase PostgreSQL via `SUPABASE_DATABASE_URL` (any plain PostgreSQL also works; `DATABASE_URL` is the fallback).
 - Image binaries go to Vercel Blob via `BLOB_READ_WRITE_TOKEN`; only the Blob URL and metadata are stored in the database. The browser receives resolved URLs and never the token.
 - If `DATABASE_URL` / `BLOB_READ_WRITE_TOKEN` are absent (local dev), the server falls back to `server/data/` (git-ignored). Production should always set them.
 - All four secrets are server-only. None are prefixed with `VITE_`, so they cannot enter the client bundle.
@@ -60,7 +60,15 @@ Copy `.env.example` to `.env` and set `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `
 
 - Dev: `npm run dev` (the API is mounted into Vite).
 - Prod: `npm run build` then `npm start` (Express serves `dist/` and the API; `/admin` refreshes return `index.html`).
-- The chatbot needs `DATABASE_URL` in production so conversations and the key survive cold starts; without it, file storage is used.
+- The chatbot needs a database in production so conversations and the provider key survive cold starts; without one, requests fall back to file storage, which is read-only on serverless and therefore memory-only. Storage bootstrap is best-effort: an unreachable database or read-only disk never stops the API from booting — `/api/health` reports `databaseReachable` and `chatPersistence`.
+
+## Chatbot
+
+`/products/devzard-chatbot` is the product page: the live assistant, why a business wants one, and how Devzard integrates it. The homepage carries the same assistant in a compact band, and a floating widget follows the visitor across the site. All three surfaces share one transcript.
+
+- The transcript lives in Postgres (`chatbot_conversations`), keyed by an httpOnly visitor cookie, so it survives a reload, a new tab, a return visit and a switch between the panel and the widget.
+- The message allowance (default 3 per 24 h) and the provider key are operator settings. They are enforced server-side, edited at `/admin/chatbot`, and never described to visitors: the public profile omits the allowance and every visitor-facing string avoids limit/API/provider language.
+- Without a provider key the widget explains that the assistant is warming up and offers the team's email. Add a key at `/admin/chatbot` (OpenAI, OpenRouter, Together, or any OpenAI-compatible base URL), press **Test connection**, then **Save**.
 
 ## Hero display
 
@@ -99,7 +107,7 @@ The website and its admin API are deployed on Vercel (project `devzardv1`).
 - The front end is a static bundle: `vite-plugin-singlefile` inlines the JS and CSS into `index.html`, and everything in `public/` is copied to the output root.
 - The API runs as one Node function, `api/index.js`. `vercel.json` rewrites `/api/*` to it while keeping the original URL, so the Express app from `server/app.ts` sees the same paths it handles in development. It initialises storage, seeds the first admin, and resolves the session secret once per warm instance.
 - `api/index.js` is generated: `server/entry.ts` is bundled with esbuild by `scripts/build-api.mjs`, because Vercel's Node runtime executes the entry as native ESM and does not transpile the TypeScript modules it imports. Vercel only creates functions for files that exist in the commit, so the bundle is committed. Run `npm run build:api` after changing anything under `server/` — `npm run build` does it for you.
-- Content, sessions, the audit log and media metadata live in Neon PostgreSQL (`DATABASE_URL`, connected through the Vercel Neon integration).
+- Content, sessions, the audit log and media metadata live in Supabase PostgreSQL (`SUPABASE_DATABASE_URL`, eu-central-1 pooler; the integration's `DATABASE_URL` remains as a fallback).
 
 ### Environment variables
 
@@ -107,7 +115,8 @@ Set on the Vercel project for both Production and Preview:
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Neon connection string, supplied by the Neon integration |
+| `SUPABASE_DATABASE_URL` | Supabase pooler connection string; takes precedence over `DATABASE_URL` |
+| `DATABASE_URL` | Fallback PostgreSQL URL (the original Neon integration) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Seeds the first admin on the first request if none exists |
 | `SESSION_SECRET` | 32+ characters; signs and ages admin sessions |
 | `BLOB_READ_WRITE_TOKEN` | Optional. Needed for image uploads; without it uploads fail on a read-only serverless filesystem |
@@ -147,8 +156,9 @@ Content, the admin account and the Devzard AI transcripts live in PostgreSQL.
   `admin_sessions`, `audit_log`, `chatbot_settings`, `chatbot_conversations`,
   `media`), so a fresh database needs no manual migration.
 - Every visitor's chat is stored against an HttpOnly `dz_chat_visitor` cookie,
-  so the transcript (and the remaining message allowance) returns after a
-  reload, a new tab, or a later visit — including on another day.
+  so the transcript returns after a reload, a new tab, or a later visit —
+  including on another day. The message allowance is enforced against the
+  same server-side record, not a browser counter.
 - `GET /api/health` reports which store is active (`supabase`, `postgres` or
   `file`), whether it answered, and the round-trip latency — no secrets. Use it
   after a deploy to confirm persistence is live.
@@ -162,13 +172,13 @@ Content, the admin account and the Devzard AI transcripts live in PostgreSQL.
 A floating assistant on the public site, plus its product page at `/products/devzard-chatbot` and a homepage band (`#chatbot`), and a full admin screen at `/admin/chatbot`.
 
 - **Provider** — any OpenAI-compatible endpoint. Configure provider preset (OpenAI, OpenRouter, Groq, Together AI or Custom), base URL, model, temperature, max tokens and the API key in `Admin → Devzard AI`. `Test connection` sends one real request.
-- **Secrets** — the key is stored server-side in the CMS store (`chatbot_settings` in Postgres, `server/data/chat-settings.json` locally). The admin API returns a mask, and the public API returns only the name, tagline, welcome copy, quick replies and limits. The browser never sees the key, model or base URL.
-- **Usage limit** — each visitor gets 3 messages per rolling 24 hours by default (`messageLimit` / `windowHours` are editable). The limit is enforced in `POST /api/chat` against the stored conversation, keyed by an HttpOnly `dz_chat_visitor` cookie, so clearing local storage does not reset it. When the limit is hit the widget offers the email address, phone and the project form.
+- **Secrets** — the key is stored server-side in the CMS store (`chatbot_settings` in Postgres, `server/data/chat-settings.json` locally). The admin API returns a mask, and the public API returns only the name, tagline, welcome copy, quick replies and contact details — not the allowance, the model or the base URL. The browser never sees the key.
+- **Usage limit** — each visitor gets 3 messages per rolling 24 hours by default (`messageLimit` / `windowHours` are editable in the admin). The limit is enforced in `POST /api/chat` against the stored conversation, keyed by an HttpOnly `dz_chat_visitor` cookie, so clearing local storage does not reset it. This is an operator setting: no visitor-facing surface states the number or the window. When it is reached the panel thanks the visitor and offers the team's email and the project form.
 - **Welcome** — a client-grabbing welcome message, quick replies and a daily-rotating greeting line; all editable in the admin panel.
 - **Inbox** — every conversation is stored (`chatbot_conversations`) and listed in the admin, with the transcript and a delete action.
 - **Prompt** — a base system prompt plus services, published work and products pulled from the CMS, plus editable knowledge notes. Nothing about prices or case studies is invented by design; the prompt forbids it.
 - **Privacy** — the chat stores the visitor's transcript and an opaque cookie identifier; the privacy notice documents this.
-- **Not set up** — if no API key is saved, the widget still opens (so the section is visible) and shows an honest "not connected yet" notice instead of pretending to answer.
+- **Not set up** — if no API key is saved, the widget still opens (so the section is visible) and shows a calm "warming up" notice with the team's email instead of pretending to answer. Nothing about the key or the admin screen is shown to a visitor.
 
 ## Inquiry Delivery
 
