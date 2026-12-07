@@ -1,22 +1,17 @@
 import { useContent } from '../cms/context';
 import { SiteLink } from '../lib/navigation';
 import { Icon, SectionLabel } from './ui';
-import { TubeField } from './TubeField';
+import { RaysField } from './RaysField';
 
 /** Dramatic 3D brand-art hero with ambient, time-based motion (never scroll-driven). */
 export function PlanetHero() {
   const { content } = useContent();
   const home = content.homepage;
   return (
-    <section className="devzard-hero" aria-labelledby="planet-hero-title" onPointerMove={(event) => {
-      const bounds = event.currentTarget.getBoundingClientRect();
-      event.currentTarget.style.setProperty('--pointer-x', `${event.clientX - bounds.left}px`);
-      event.currentTarget.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`);
-    }}>
+    <section className="devzard-hero" aria-labelledby="planet-hero-title">
       <div className="devzard-hero-art" aria-hidden="true">
-        <TubeField />
+        <RaysField />
         <span className="devzard-art-grid" />
-        <span className="devzard-hero-ribbons" />
       </div>
       <div className="container devzard-hero-content">
         <div className="devzard-hero-copy">
