@@ -218,3 +218,8 @@
 .devzard-hero-copy { pointer-events: auto; }
 .devzard-hero-actions, .devzard-hero-signature { pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .devzard-rays-field { opacity: .7; } }
+.devzard-rays-field { opacity: 1; }
+.devzard-hero-corner-label { position: absolute; z-index: 3; top: 42px; right: clamp(22px, 4vw, 64px); }
+.devzard-hero-corner-label .section-label { color: #b2c5cc; font-size: 9px; letter-spacing: .2em; }
+.devzard-hero-corner-label .label-cross { color: #69e5f2; }
+@media (max-width: 540px) { .devzard-hero-corner-label { top: 24px; right: 20px; }.devzard-hero-corner-label .section-label { font-size: 7px; letter-spacing: .13em; } }

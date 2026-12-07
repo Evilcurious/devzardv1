@@ -9,13 +9,13 @@ export function PlanetHero() {
   const home = content.homepage;
   return (
     <section className="devzard-hero" aria-labelledby="planet-hero-title">
+      <div className="devzard-hero-corner-label"><SectionLabel>DEVZARD / DIGITAL SYSTEMS</SectionLabel></div>
       <div className="devzard-hero-art" aria-hidden="true">
         <RaysField />
         <span className="devzard-art-grid" />
       </div>
       <div className="container devzard-hero-content">
         <div className="devzard-hero-copy">
-          <SectionLabel>DEVZARD / DIGITAL SYSTEMS</SectionLabel>
           <p className="devzard-hero-brand">{home.heroBrand}<span>.</span></p>
           <h1 id="planet-hero-title">{home.heroHeadline}<br /><span>{home.heroHeadlineAccent}</span></h1>
           <p className="devzard-hero-lede">{home.heroSubtitle}</p>
