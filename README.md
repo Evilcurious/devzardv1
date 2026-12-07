@@ -149,6 +149,9 @@ Content, the admin account and the Devzard AI transcripts live in PostgreSQL.
 - Every visitor's chat is stored against an HttpOnly `dz_chat_visitor` cookie,
   so the transcript (and the remaining message allowance) returns after a
   reload, a new tab, or a later visit — including on another day.
+- `GET /api/health` reports which store is active (`supabase`, `postgres` or
+  `file`), whether it answered, and the round-trip latency — no secrets. Use it
+  after a deploy to confirm persistence is live.
 - If the database is unreachable, the API falls back to `server/data` instead
   of failing or overwriting content with seed data; the next successful call
   uses the database again. Serverless disk is not persistent, so the database
