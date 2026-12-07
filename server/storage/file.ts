@@ -3,7 +3,7 @@ import path from 'node:path';
 import { SEED } from '../../src/cms/seed';
 import type { CmsContent } from '../../src/cms/types';
 import { contentSchema } from '../validate';
-import type { AuditEvent, AuthRecord, MediaRecord, SessionRecord, Storage } from './types';
+import type { AuditEvent, AuthRecord, ChatConversation, MediaRecord, SessionRecord, Storage } from './types';
 
 const root = path.join(process.cwd(), 'server', 'data');
 const contentFile = path.join(root, 'content.json');
@@ -11,6 +11,8 @@ const authFile = path.join(root, 'auth.json');
 const sessionFile = path.join(root, 'sessions.json');
 const auditFile = path.join(root, 'audit.jsonl');
 const mediaFile = path.join(root, 'media.json');
+const chatSettingsFile = path.join(root, 'chat-settings.json');
+const chatInboxFile = path.join(root, 'chat-inbox.json');
 
 let writeChain = Promise.resolve();
 function queued(work: () => Promise<void>) {
@@ -98,5 +100,25 @@ export class FileStorage implements Storage {
   async deleteMedia(id: string): Promise<void> {
     const all = await this.readMedia();
     await queued(() => atomicWrite(mediaFile, JSON.stringify(all.filter(item => item.id !== id))));
+  }
+
+  async readChatSettings(): Promise<string | null> {
+    try { return await readFile(chatSettingsFile, 'utf8'); }
+    catch { return null; }
+  }
+
+  writeChatSettings(value: string): Promise<void> {
+    return queued(() => atomicWrite(chatSettingsFile, value));
+  }
+
+  async readChatConversations(limit = 200): Promise<ChatConversation[]> {
+    try {
+      const all = JSON.parse(await readFile(chatInboxFile, 'utf8')) as ChatConversation[];
+      return all.slice(0, limit);
+    } catch { return []; }
+  }
+
+  writeChatConversations(conversations: ChatConversation[]): Promise<void> {
+    return queued(() => atomicWrite(chatInboxFile, JSON.stringify(conversations.slice(0, 300))));
   }
 }

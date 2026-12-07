@@ -10,7 +10,28 @@ import { MAX_UPLOAD, removeUpload, storeUpload, streamLocalMedia } from './media
 import { withResolvedMedia } from './resolve';
 import { sessionSecret } from './secret';
 import { getStorage, publicContent, type SessionRecord } from './storage/index';
+import type { ChatConversation } from './storage/types';
 import { contentSchema, credentialsSchema, passwordChangeSchema } from './validate';
+import {
+  DEFAULT_CHAT_CONFIG,
+  chatConfigSchema,
+  MAX_STORED_CONVERSATIONS,
+  PROVIDER_PRESETS,
+  buildSystemPrompt,
+  callProvider,
+  conversationTitle,
+  deleteConversation,
+  loadConversation,
+  maskConfig,
+  mergeSecret,
+  messagesInWindow,
+  probeProvider,
+  publicChatProfile,
+  readChatConfig,
+  saveConversation,
+  windowResetAt,
+  writeChatConfig,
+} from './chatbot';
 
 const COOKIE = 'dz_session';
 const CSRF_COOKIE = 'dz_csrf';
@@ -19,6 +40,8 @@ const IDLE_MS = 30 * 60 * 1000;
 const BCRYPT_ROUNDS = 12;
 const MAX_FAILED = 8;
 const LOCK_MS = 15 * 60 * 1000;
+const CHAT_COOKIE = 'dz_chat_visitor';
+const CHAT_COOKIE_MS = 365 * 24 * 60 * 60 * 1000;
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -283,6 +306,182 @@ export function createApp(options: { serveStatic?: boolean } = {}) {
       await audit(req.adminId || '', 'upload.delete', id, true);
       res.json({ ok: true });
     } catch { fail(res, 500, 'Something went wrong.'); }
+  });
+
+  /* ── Public chatbot ──────────────────────────────────────────────────── */
+
+  const chatLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many messages. Please try again in a few minutes.' } });
+
+  app.get('/api/chat/public', async (_req, res) => {
+    try {
+      const config = await readChatConfig();
+      const content = await getStorage().readContent();
+      res.json(publicChatProfile(config, content));
+    } catch {
+      res.json({ enabled: false, configured: false, name: 'Devzard AI', description: 'Chatbot integration for your website', welcome: DEFAULT_CHAT_CONFIG.welcome, quickReplies: [], messageLimit: 3, windowHours: 24, contactEmail: 'devzardpk@gmail.com', contactPhone: '' });
+    }
+  });
+
+  app.post('/api/chat', chatLimit, async (req, res) => {
+    const body = req.body as { id?: unknown; message?: unknown };
+    const message = typeof body?.message === 'string' ? body.message.trim().slice(0, 1200) : '';
+    if (message.length < 1) return fail(res, 400, 'Write a message first.');
+    try {
+      const config = await readChatConfig();
+      if (!config.enabled) return fail(res, 503, 'The assistant is offline right now. Please email us instead.');
+      if (!config.apiKey) return fail(res, 503, 'The assistant is not connected yet. Please use the contact form or email devzardpk@gmail.com.');
+
+      let visitorId = String(req.cookies?.[CHAT_COOKIE] || '');
+      if (!/^[\w-]{16,64}$/.test(visitorId)) {
+        visitorId = randomBytes(18).toString('base64url');
+        res.cookie(CHAT_COOKIE, visitorId, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: req.secure || isProduction,
+          path: '/',
+          maxAge: CHAT_COOKIE_MS,
+        });
+      }
+
+      let conversation: ChatConversation | null = null;
+      const requested = typeof body?.id === 'string' && /^[\w-]{1,64}$/.test(body.id) ? body.id : '';
+      if (requested) {
+        const candidate = await loadConversation(requested);
+        if (candidate && candidate.visitor.id === visitorId) conversation = candidate;
+      }
+      if (!conversation) {
+        const all = await getStorage().readChatConversations(MAX_STORED_CONVERSATIONS);
+        conversation = all.find(item => item.visitor.id === visitorId) ?? null;
+      }
+      const now = new Date().toISOString();
+      if (!conversation) {
+        conversation = {
+          id: randomBytes(12).toString('base64url'),
+          visitor: { id: visitorId, ip: '', userAgent: '', firstSeen: now, lastSeen: now, messageCount: 0 },
+          title: 'New conversation',
+          createdAt: now,
+          updatedAt: now,
+          messages: [],
+        };
+      }
+
+      const used = messagesInWindow(conversation.messages, config.windowHours);
+      if (config.messageLimit > 0 && used >= config.messageLimit) {
+        const waitMs = new Date(windowResetAt(conversation.messages, config.windowHours) || now).getTime() - Date.now();
+        const resetInMinutes = Math.max(1, Math.ceil(waitMs / 60000));
+        return res.status(429).json({
+          error: `You've reached the ${config.messageLimit}-message limit for this ${config.windowHours}-hour window.`,
+          limitReached: true,
+          limit: config.messageLimit,
+          windowHours: config.windowHours,
+          resetAt: windowResetAt(conversation.messages, config.windowHours),
+          conversation: conversation.messages,
+          resetInMinutes,
+        });
+      }
+
+      conversation.messages.push({ role: 'user', content: message, time: now });
+      conversation.visitor = {
+        ...conversation.visitor,
+        ip: String((req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() || req.ip || ''),
+        userAgent: String(req.headers['user-agent'] || '').slice(0, 220),
+        lastSeen: now,
+        messageCount: conversation.messages.filter(item => item.role === 'user').length,
+      };
+      conversation.title = conversationTitle(conversation.messages);
+
+      const content = await getStorage().readContent();
+      const system = buildSystemPrompt(config, content);
+      const history = conversation.messages.slice(-16).map(item => ({ role: item.role, content: item.content, time: item.time }));
+      const reply = await callProvider(config, [{ role: 'system' as const, content: system }, ...history]);
+
+      if (!reply.ok) {
+        // Do not keep the message that produced no answer; the visitor can retry.
+        conversation.messages.pop();
+        await saveConversation(conversation);
+        console.error('chat provider failed:', reply.error);
+        return res.status(502).json({
+          error: 'The assistant could not answer just now. Please try again, or email devzardpk@gmail.com.',
+          conversation: conversation.messages,
+        });
+      }
+
+      conversation.messages.push({ role: 'assistant', content: reply.content, time: new Date().toISOString() });
+      conversation.updatedAt = new Date().toISOString();
+      conversation.visitor.lastSeen = conversation.updatedAt;
+      await saveConversation(conversation);
+
+      const remaining = config.messageLimit > 0 ? Math.max(0, config.messageLimit - messagesInWindow(conversation.messages, config.windowHours)) : null;
+      res.json({
+        conversationId: conversation.id,
+        messages: conversation.messages,
+        remaining,
+        limit: config.messageLimit,
+        windowHours: config.windowHours,
+        resetAt: windowResetAt(conversation.messages, config.windowHours),
+      });
+    } catch (error) {
+      console.error('chat failed:', (error as Error).message);
+      fail(res, 500, 'Something went wrong. Please try again.');
+    }
+  });
+
+  /* ── Admin chatbot ───────────────────────────────────────────────────── */
+
+  app.get('/api/admin/chat', requireAdmin, async (_req, res) => {
+    try {
+      const config = await readChatConfig();
+      const conversations = await getStorage().readChatConversations(MAX_STORED_CONVERSATIONS);
+      res.json({
+        config: maskConfig(config),
+        conversations,
+        presets: Object.entries(PROVIDER_PRESETS).map(([id, preset]) => ({ id, label: preset.label, baseUrl: preset.baseUrl, model: preset.model })),
+      });
+    } catch {
+      fail(res, 500, 'Something went wrong.');
+    }
+  });
+
+  app.put('/api/admin/chat', writeLimit, requireAdmin, async (req, res) => {
+    try {
+      const stored = await readChatConfig();
+      const incoming = { ...DEFAULT_CHAT_CONFIG, ...(req.body as object) } as typeof DEFAULT_CHAT_CONFIG;
+      const merged = mergeSecret(incoming, stored);
+      merged.updatedAt = new Date().toISOString();
+      const checked = chatConfigSchema.parse({ ...merged, updatedAt: '' });
+      await writeChatConfig({ ...checked, updatedAt: merged.updatedAt });
+      await audit(req.adminId || '', 'chatbot.config', 'chatbot', true);
+      res.json({ config: maskConfig({ ...checked, updatedAt: merged.updatedAt }) });
+    } catch (error) {
+      if ((error as { name?: string }).name === 'ZodError') return fail(res, 400, 'Some chatbot settings were not valid.');
+      console.error('chat settings write failed:', (error as Error).message);
+      fail(res, 500, 'Something went wrong.');
+    }
+  });
+
+  app.post('/api/admin/chat/test', writeLimit, requireAdmin, async (req, res) => {
+    try {
+      const stored = await readChatConfig();
+      const incoming = { ...DEFAULT_CHAT_CONFIG, ...(req.body as { config?: object }).config } as typeof DEFAULT_CHAT_CONFIG;
+      const merged = mergeSecret(incoming, stored);
+      const result = await probeProvider(merged);
+      await audit(req.adminId || '', 'chatbot.test', 'chatbot', result.ok);
+      res.json(result);
+    } catch (error) {
+      fail(res, 500, (error as Error).message || 'The connection test failed.');
+    }
+  });
+
+  app.delete('/api/admin/chat/conversations/:id', writeLimit, requireAdmin, async (req, res) => {
+    try {
+      const id = String(req.params.id || '');
+      if (!/^[\w-]{1,64}$/.test(id)) return fail(res, 400, 'Invalid conversation.');
+      await deleteConversation(id);
+      await audit(req.adminId || '', 'chatbot.conversation.delete', id, true);
+      res.json({ ok: true });
+    } catch {
+      fail(res, 500, 'Something went wrong.');
+    }
   });
 
   app.use('/api', (_req, res) => fail(res, 404, 'Not found.'));

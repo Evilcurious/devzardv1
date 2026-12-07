@@ -47,6 +47,10 @@ export interface Storage {
   saveMedia(record: MediaRecord): Promise<void>;
   getMedia(id: string): Promise<MediaRecord | null>;
   deleteMedia(id: string): Promise<void>;
+  readChatSettings(): Promise<string | null>;
+  writeChatSettings(value: string): Promise<void>;
+  readChatConversations(limit?: number): Promise<ChatConversation[]>;
+  writeChatConversations(conversations: ChatConversation[]): Promise<void>;
 }
 
 export function publicContent(content: CmsContent): CmsContent {
@@ -59,4 +63,30 @@ export function publicContent(content: CmsContent): CmsContent {
     team: content.team.filter(item => item.published),
     testimonials: content.testimonials.filter(item => item.published),
   };
+}
+
+export type ChatRole = 'system' | 'user' | 'assistant';
+
+export interface ChatMessage {
+  role: ChatRole;
+  content: string;
+  time: string;
+}
+
+export interface ChatVisitor {
+  id: string;
+  ip: string;
+  userAgent: string;
+  firstSeen: string;
+  lastSeen: string;
+  messageCount: number;
+}
+
+export interface ChatConversation {
+  id: string;
+  visitor: ChatVisitor;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: ChatMessage[];
 }

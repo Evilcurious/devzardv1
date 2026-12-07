@@ -60,6 +60,7 @@ Copy `.env.example` to `.env` and set `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `
 
 - Dev: `npm run dev` (the API is mounted into Vite).
 - Prod: `npm run build` then `npm start` (Express serves `dist/` and the API; `/admin` refreshes return `index.html`).
+- The chatbot needs `DATABASE_URL` in production so conversations and the key survive cold starts; without it, file storage is used.
 
 ## Hero display
 
@@ -134,6 +135,19 @@ Visit `/admin`. The public site and admin UI are separate routes. Admin mutation
 - Two-factor authentication is not implemented; the session model can accept TOTP later without replacing login.
 
 DeepHQ remains the shipped featured Work project. Alwazir is not in the public seed.
+
+## Devzard AI (website chatbot)
+
+A floating assistant on the public site, plus its product page at `/products/devzard-chatbot` and a homepage band (`#chatbot`), and a full admin screen at `/admin/chatbot`.
+
+- **Provider** — any OpenAI-compatible endpoint. Configure provider preset (OpenAI, OpenRouter, Groq, Together AI or Custom), base URL, model, temperature, max tokens and the API key in `Admin → Devzard AI`. `Test connection` sends one real request.
+- **Secrets** — the key is stored server-side in the CMS store (`chatbot_settings` in Postgres, `server/data/chat-settings.json` locally). The admin API returns a mask, and the public API returns only the name, tagline, welcome copy, quick replies and limits. The browser never sees the key, model or base URL.
+- **Usage limit** — each visitor gets 3 messages per rolling 24 hours by default (`messageLimit` / `windowHours` are editable). The limit is enforced in `POST /api/chat` against the stored conversation, keyed by an HttpOnly `dz_chat_visitor` cookie, so clearing local storage does not reset it. When the limit is hit the widget offers the email address, phone and the project form.
+- **Welcome** — a client-grabbing welcome message, quick replies and a daily-rotating greeting line; all editable in the admin panel.
+- **Inbox** — every conversation is stored (`chatbot_conversations`) and listed in the admin, with the transcript and a delete action.
+- **Prompt** — a base system prompt plus services, published work and products pulled from the CMS, plus editable knowledge notes. Nothing about prices or case studies is invented by design; the prompt forbids it.
+- **Privacy** — the chat stores the visitor's transcript and an opaque cookie identifier; the privacy notice documents this.
+- **Not set up** — if no API key is saved, the widget still opens (so the section is visible) and shows an honest "not connected yet" notice instead of pretending to answer.
 
 ## Inquiry Delivery
 

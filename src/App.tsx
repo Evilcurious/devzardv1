@@ -2,26 +2,57 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navbar, Footer } from './components/Chrome';
 import { HeroProduct, TrustStrip, Principles } from './components/Hero';
 import { HeroPixel } from './components/HeroPixel';
-import { StackStory } from './components/StackStory';
 import { Services, ServiceDialog } from './components/Services';
 import { FeaturedWork } from './components/Work';
 import { Process, Technology, WhyDevzard, FinalCTA, Testimonials } from './components/Agency';
 import { ContactForm } from './components/Contact';
+import { ChatWidget } from './components/ChatWidget';
+import { ChatbotDashboard, openChatFromQuery } from './pages/ChatbotDashboardPage';
 import type { Service } from './data/site';
 import { useContent } from './cms/context';
 import { toService } from './cms/public';
-import { navigate, useLocation } from './lib/navigation';
+import { SiteLink, navigate, useLocation } from './lib/navigation';
+import { Icon } from './components/ui';
 import { useSEO } from './lib/seo';
 import NotFound from './pages/NotFound';
 
 const CaseStudy = lazy(() => import('./pages/CaseStudy'));
 const DeepHQCaseStudy = lazy(() => import('./pages/DeepHQCaseStudy'));
 const ProductsPage = lazy(() => import('./pages/ProductsPage'));
+const ChatbotDashboardPage = lazy(() => import('./pages/ChatbotDashboardPage'));
 const ResourcePage = lazy(() => import('./pages/ResourcePage'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
+function ChatbotBand() {
+  return (
+    <section id="chatbot" className="chatbot-band" aria-labelledby="chatbot-band-heading">
+      <div className="container">
+        <div className="chatbot-band-head">
+          <div>
+            <p className="section-label"><span className="label-cross">+</span>System 01 / Devzard AI</p>
+            <h2 id="chatbot-band-heading">Meet Devzard AI.<br /><span>The assistant that closes.</span></h2>
+          </div>
+          <div className="chatbot-band-copy">
+            <p>A chatbot integration for your website — connected to any OpenAI-compatible key from the admin panel, with every visitor limited to 3 messages per 24 hours so conversations stay warm, not endless.</p>
+            <SiteLink href="/products/devzard-chatbot" className="text-link">See the chatbot dashboard<Icon name="arrow" size={15} /></SiteLink>
+          </div>
+        </div>
+        <div className="chatbot-band-stage">
+          <div className="stage-grid" aria-hidden="true" />
+          <ChatbotDashboard compact />
+        </div>
+        <div className="chatbot-band-caption">
+          <span><Icon name="spark" size={13} />Devzard AI is live in the corner of this page — try it.</span>
+          <span className="mono">DEVZARD / PRODUCT_003</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Home({ onService, preset }: { onService: (service: Service) => void; preset: Service | null }) {
-  return <><HeroPixel /><HeroProduct /><StackStory /><TrustStrip /><Principles /><Services onSelect={onService} /><FeaturedWork /><Process /><Technology /><WhyDevzard /><Testimonials /><FinalCTA /><ContactForm preset={preset} /></>;
+  useEffect(() => { openChatFromQuery(); }, []);
+  return <><HeroPixel /><HeroProduct /><ChatbotBand /><TrustStrip /><Principles /><Services onSelect={onService} /><FeaturedWork /><Process /><Technology /><WhyDevzard /><Testimonials /><FinalCTA /><ContactForm preset={preset} /></>;
 }
 
 export default function App() {
@@ -73,5 +104,5 @@ export default function App() {
   const resourceKind = path.startsWith('/resources/') ? path.split('/')[2] : path.slice(1);
   const workSlug = path.startsWith('/work/') ? path.split('/')[2] : null;
   const isResource = ['/resources/documentation', '/resources/blog', '/resources/faq', '/privacy', '/terms'].includes(path);
-  return <><a href="#main-content" className="skip-link">Skip to content</a><Navbar pathname={path} /><main id="main-content" ref={mainRef} tabIndex={-1} className="main-content"><Suspense fallback={<div className="page-loading" role="status"><span className="loading-line" />Loading Devzard...</div>}>{path === '/' ? <Home onService={setSelectedService} preset={inquiryPreset} /> : workSlug === 'alwazir' ? <CaseStudy /> : workSlug === 'deephq' ? <DeepHQCaseStudy /> : path === '/products' ? <ProductsPage /> : isResource ? <ResourcePage key={resourceKind} kind={resourceKind} /> : <NotFound />}</Suspense></main><Footer onService={id => { const item = content.services.find(service => service.id === id); setSelectedService(item ? toService(item) : null); }} />{selectedService && <ServiceDialog service={selectedService} onClose={() => setSelectedService(null)} onEnquire={startServiceInquiry} />}</>;
+  return <><a href="#main-content" className="skip-link">Skip to content</a><Navbar pathname={path} /><main id="main-content" ref={mainRef} tabIndex={-1} className="main-content"><Suspense fallback={<div className="page-loading" role="status"><span className="loading-line" />Loading Devzard...</div>}>{path === '/' ? <Home onService={setSelectedService} preset={inquiryPreset} /> : workSlug === 'alwazir' ? <CaseStudy /> : workSlug === 'deephq' ? <DeepHQCaseStudy /> : path === '/products' ? <ProductsPage /> : path === '/products/devzard-chatbot' ? <ChatbotDashboardPage /> : isResource ? <ResourcePage key={resourceKind} kind={resourceKind} /> : <NotFound />}</Suspense></main><Footer onService={id => { const item = content.services.find(service => service.id === id); setSelectedService(item ? toService(item) : null); }} />{selectedService && <ServiceDialog service={selectedService} onClose={() => setSelectedService(null)} onEnquire={startServiceInquiry} />}<ChatWidget /></>;
 }

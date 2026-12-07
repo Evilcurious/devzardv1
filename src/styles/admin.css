@@ -110,3 +110,45 @@
   .admin-form-grid { grid-template-columns: 1fr; }
   .admin-page-head { flex-direction: column; align-items: flex-start; }
 }
+
+/* ── Devzard AI (chatbot) ──────────────────────────────────────────────── */
+
+.admin-chatbot-head-actions { display: flex; gap: 7px; align-items: center; }
+.admin-chatbot .admin-key-row { max-width: 640px; }
+.admin-key-input { display: flex; align-items: center; gap: 8px; }
+.admin-key-input .admin-input { flex: 1; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; }
+.admin-key-input .admin-btn { flex-shrink: 0; white-space: nowrap; }
+.admin-chatbot-test { align-items: center; }
+.admin-test-result { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 1.5; }
+.admin-test-result.ok { color: #8ee4ec; }
+.admin-test-result.bad { color: #ef8b8b; }
+.admin-count { font: 11px var(--mono); color: #80909c; margin-left: 8px; border: 1px solid #ffffff14; border-radius: 999px; padding: 2px 8px; }
+.admin-savebar.is-clean { background: #12191d; border-color: #ffffff10; color: #7d8d98; }
+.admin-knowledge-row .admin-btn { margin-bottom: 12px; }
+
+.admin-chat-inbox { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px; margin-top: 14px; }
+.admin-chat-list { list-style: none; padding: 0; margin: 0; border: 1px solid #ffffff10; border-radius: 10px; overflow: hidden; }
+.admin-chat-list li { display: flex; align-items: stretch; border-bottom: 1px solid #ffffff0a; }
+.admin-chat-list li:last-child { border-bottom: 0; }
+.admin-chat-list li > button:first-child { flex: 1; min-width: 0; text-align: left; padding: 11px 12px; display: flex; flex-direction: column; gap: 3px; }
+.admin-chat-list li > button:first-child:hover { background: #ffffff04; }
+.admin-chat-list li > button.on { background: #6cdee80d; box-shadow: inset 2px 0 0 #6cdee8; }
+.admin-chat-list strong { font-size: 12px; color: #d7e0e6; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-chat-list span { font-size: 12px; color: #93a4ae; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-chat-list small { font-size: 10.5px; color: #6f818c; }
+.admin-chat-delete { padding: 0 11px; color: #687b86; border-left: 1px solid #ffffff0a; }
+.admin-chat-delete:hover { color: #ef8b8b; background: #ef8b8b0d; }
+.admin-chat-transcript { border: 1px solid #ffffff10; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; max-height: 440px; }
+.admin-chat-transcript-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border-bottom: 1px solid #ffffff0a; font-size: 12px; }
+.admin-chat-transcript-head strong { color: #dbe4ea; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-chat-transcript-head span { color: #6f818c; font-size: 10.5px; flex-shrink: 0; }
+.admin-chat-transcript-body { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; scrollbar-width: thin; }
+.admin-chat-transcript-body p { max-width: 88%; padding: 8px 11px; border-radius: 9px; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-chat-transcript-body p.user { align-self: flex-end; background: #1a4148; border: 1px solid #6cdee82b; color: #e0f2f5; }
+.admin-chat-transcript-body p.assistant { align-self: flex-start; background: #161d23; border: 1px solid #ffffff0c; color: #b8c5cc; }
+.admin-chat-transcript-body p span { display: block; font: 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #6ecdd7; margin-bottom: 3px; }
+
+@media (max-width: 900px) {
+  .admin-chat-inbox { grid-template-columns: 1fr; }
+  .admin-chatbot-head-actions { flex-wrap: wrap; }
+}

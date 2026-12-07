@@ -14,6 +14,7 @@ import TeamPage from './pages/Team';
 import TestimonialsPage from './pages/Testimonials';
 import ContactPage from './pages/Contact';
 import SettingsPage from './pages/Settings';
+import ChatbotPage from './pages/Chatbot';
 
 const nav: { href: string; label: string; icon: IconName }[] = [
   { href: '/admin', label: 'Dashboard', icon: 'grid' },
@@ -24,6 +25,7 @@ const nav: { href: string; label: string; icon: IconName }[] = [
   { href: '/admin/technology', label: 'Technology', icon: 'code' },
   { href: '/admin/team', label: 'Team', icon: 'users' },
   { href: '/admin/testimonials', label: 'Testimonials', icon: 'spark' },
+  { href: '/admin/chatbot', label: 'Devzard AI', icon: 'spark' },
   { href: '/admin/contact', label: 'Contact', icon: 'mail' },
   { href: '/admin/settings', label: 'Settings', icon: 'settings' },
 ];
@@ -106,6 +108,7 @@ export default function AdminApp() {
     : path === '/admin/technology' ? <TechnologyPage />
     : path === '/admin/team' ? <TeamPage />
     : path === '/admin/testimonials' ? <TestimonialsPage />
+    : path === '/admin/chatbot' ? <ChatbotPage />
     : path === '/admin/contact' ? <ContactPage />
     : path === '/admin/settings' ? <SettingsPage />
     : <DashboardPage />;

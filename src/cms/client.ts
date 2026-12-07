@@ -15,7 +15,12 @@ async function request(url: string, init: RequestInit = {}) {
     throw error;
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Request failed.');
+  if (!response.ok) {
+    const error = new Error(typeof data.error === 'string' ? data.error : 'Request failed.') as Error & Record<string, unknown>;
+    // Carry the structured fields a caller needs (chat limits, reset times).
+    Object.assign(error, data, { status: response.status });
+    throw error;
+  }
   return data;
 }
 
@@ -38,6 +43,15 @@ export const api = {
     return request('/api/admin/upload', { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-CSRF-Token': csrfToken() }, body: buffer });
   },
   removeMedia: (id: string) => request(`/api/admin/media/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  chatPublic: () => fetch('/api/chat/public', { credentials: 'include' }).then(response => {
+    if (!response.ok) throw new Error('unavailable');
+    return response.json();
+  }),
+  chatSend: (id: string, message: string) => request('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, message }) }),
+  chatAdmin: () => request('/api/admin/chat'),
+  chatSave: (config: unknown) => request('/api/admin/chat', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(config) }),
+  chatTest: (config: unknown) => request('/api/admin/chat/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ config }) }),
+  chatDelete: (id: string) => request(`/api/admin/chat/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
 export function mediaUrl(id: string) {

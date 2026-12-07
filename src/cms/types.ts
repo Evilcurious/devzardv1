@@ -188,3 +188,64 @@ export function slugify(value: string) {
 
 export const SERVICE_ICONS: IconName[] = ['globe', 'bag', 'grid', 'code', 'spark', 'layers', 'terminal', 'database', 'bolt', 'target'];
 export const TECH_ICONS: IconName[] = ['code', 'terminal', 'database', 'git', 'globe', 'spark', 'shield', 'layers'];
+
+export type ChatRole = 'system' | 'user' | 'assistant';
+
+export interface ChatMessage {
+  role: ChatRole;
+  content: string;
+  time: string;
+}
+
+export interface ChatVisitor {
+  id: string;
+  ip: string;
+  userAgent: string;
+  firstSeen: string;
+  lastSeen: string;
+  messageCount: number;
+}
+
+export interface ChatConversation {
+  id: string;
+  visitor: ChatVisitor;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: ChatMessage[];
+}
+
+export interface ChatProfile {
+  enabled: boolean;
+  configured: boolean;
+  name: string;
+  description: string;
+  welcome: string;
+  quickReplies: string[];
+  messageLimit: number;
+  windowHours: number;
+  contactEmail: string;
+  contactPhone: string;
+}
+
+export interface ChatConfig {
+  enabled: boolean;
+  name: string;
+  description: string;
+  welcome: string;
+  systemPrompt: string;
+  knowledge: { title: string; content: string }[];
+  provider: 'openai' | 'openrouter' | 'groq' | 'together' | 'custom';
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  hasApiKey?: boolean;
+  temperature: number;
+  maxTokens: number;
+  messageLimit: number;
+  windowHours: number;
+  quickReplies: string[];
+  contactEmail: string;
+  contactPhone: string;
+  updatedAt: string;
+}

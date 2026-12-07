@@ -2,7 +2,7 @@ import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { SEED } from '../../src/cms/seed';
 import type { CmsContent } from '../../src/cms/types';
 import { contentSchema } from '../validate';
-import type { AuditEvent, AuthRecord, MediaRecord, SessionRecord, Storage } from './types';
+import type { AuditEvent, AuthRecord, ChatConversation, MediaRecord, SessionRecord, Storage } from './types';
 
 // Each editable collection is a table. Homepage + settings are single-row JSON
 // documents. Everything is written through parameterized queries only.
@@ -40,6 +40,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
   action TEXT NOT NULL,
   resource TEXT NOT NULL,
   ok BOOLEAN NOT NULL
+);
+CREATE TABLE IF NOT EXISTS chatbot_settings (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS chatbot_conversations (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS media (
   id TEXT PRIMARY KEY,
@@ -190,5 +200,37 @@ export class PostgresStorage implements Storage {
 
   async deleteMedia(id: string): Promise<void> {
     await this.run('DELETE FROM media WHERE id = $1', [id]);
+  }
+
+  async readChatSettings(): Promise<string | null> {
+    const rows = await this.run("SELECT data FROM chatbot_settings WHERE id = 'config'");
+    if (!rows.length) return null;
+    return JSON.stringify(rows[0].data);
+  }
+
+  async writeChatSettings(value: string): Promise<void> {
+    await this.run(
+      `INSERT INTO chatbot_settings (id, data, updated_at) VALUES ('config', $1::jsonb, now())
+       ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+      [value],
+    );
+  }
+
+  async readChatConversations(limit = 200): Promise<ChatConversation[]> {
+    const rows = await this.run('SELECT data FROM chatbot_conversations ORDER BY updated_at DESC LIMIT $1', [Math.min(Math.max(limit, 1), 300)]);
+    return rows.map(row => row.data as ChatConversation);
+  }
+
+  async writeChatConversations(conversations: ChatConversation[]): Promise<void> {
+    for (const item of conversations.slice(0, 300)) {
+      await this.run(
+        `INSERT INTO chatbot_conversations (id, data, updated_at) VALUES ($1, $2::jsonb, now())
+         ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+        [item.id, JSON.stringify(item)],
+      );
+    }
+    const keep = conversations.slice(0, 300).map(item => item.id);
+    if (keep.length) await this.run('DELETE FROM chatbot_conversations WHERE id <> ALL($1::text[])', [keep]);
+    else await this.run('DELETE FROM chatbot_conversations');
   }
 }

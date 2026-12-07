@@ -2,6 +2,10 @@ import { useContent } from '../cms/context';
 import { SiteLink } from '../lib/navigation';
 import { Icon, Reveal, SectionLabel } from '../components/ui';
 
+/** Products with a page on this site, rather than an external link. */
+const PRODUCT_PAGES: Record<string, string> = { 'PRODUCT_002': '/products/devzard-chatbot' };
+const PRODUCT_DEMOS: Record<string, string> = { 'PRODUCT_002': '/?chat=1#chatbot' };
+
 const labels: Record<string, string> = {
   coming_soon: 'COMING SOON',
   available: 'AVAILABLE',
@@ -36,6 +40,8 @@ export default function ProductsPage() {
               <p>{product.description}</p>
               {product.pricing && <p className="product-price">{product.pricing}</p>}
               {product.status === 'available' && product.productUrl && <a className="text-link" href={product.productUrl} target="_blank" rel="noopener noreferrer">Visit product<Icon name="external" size={14} /></a>}
+              {PRODUCT_PAGES[product.id] && <SiteLink className="text-link" href={PRODUCT_PAGES[product.id]}>Open the product dashboard<Icon name="arrow" size={14} /></SiteLink>}
+              {(PRODUCT_DEMOS[product.id] || (!PRODUCT_PAGES[product.id] && product.demoUrl)) && <a className="text-link" href={PRODUCT_DEMOS[product.id] || product.demoUrl} target={PRODUCT_DEMOS[product.id] ? undefined : '_blank'} rel="noopener noreferrer">Try the live demo<Icon name="arrow" size={14} /></a>}
               <span className="product-card-meta mono">{product.status === 'available' ? 'AVAILABLE' : 'NO PUBLIC BETA / DETAILS ON REQUEST'}</span>
             </Reveal>
           ))}
