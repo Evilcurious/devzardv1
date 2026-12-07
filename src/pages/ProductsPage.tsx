@@ -1,6 +1,6 @@
 import { useContent } from '../cms/context';
 import { SiteLink } from '../lib/navigation';
-import { Icon, Reveal, SectionLabel } from '../components/ui';
+import { Icon, SectionLabel } from '../components/ui';
 
 /**
  * Products with a page on this site, rather than an external link.
@@ -38,8 +38,8 @@ export default function ProductsPage() {
           <p className="products-note mono">{products.length ? 'PUBLISHED PRODUCTS' : 'PRODUCTS IN DEVELOPMENT'}</p>
         </header>
         <div className="products-grid">
-          {products.map((product, index) => (
-            <Reveal className="product-card" key={product.id} delay={index * 90}>
+          {products.map(product => (
+            <article className="product-card" key={product.id}>
               {imageUrl(product.imageId) && <img className="product-card-image" src={imageUrl(product.imageId)} alt="" />}
               <div className="product-card-top">
                 <span className="mono">{product.category || product.id}</span>
@@ -48,19 +48,21 @@ export default function ProductsPage() {
               <h2>{product.name}</h2>
               <p>{product.description}</p>
               {product.pricing && <p className="product-price">{product.pricing}</p>}
-              {product.status === 'available' && product.productUrl && (product.productUrl.startsWith('/') ? <SiteLink className="text-link" href={product.productUrl}>Visit product<Icon name="arrow" size={14} /></SiteLink> : <a className="text-link" href={product.productUrl} target="_blank" rel="noopener noreferrer">Visit product<Icon name="external" size={14} /></a>)}
-              {PRODUCT_PAGES[product.id] ? (
-                <SiteLink className="text-link" href={PRODUCT_DEMOS[product.id] || PRODUCT_PAGES[product.id]}>Try the live demo<Icon name="arrow" size={14} /></SiteLink>
-              ) : product.demoUrl ? (
-                product.demoUrl.startsWith('/') ? <SiteLink className="text-link" href={product.demoUrl}>Try the live demo<Icon name="arrow" size={14} /></SiteLink> : <a className="text-link" href={product.demoUrl} target="_blank" rel="noopener noreferrer">Try the live demo<Icon name="arrow" size={14} /></a>
-              ) : null}
+              <div className="product-card-actions">
+                {product.status === 'available' && product.productUrl && (product.productUrl.startsWith('/') ? <SiteLink className="text-link" href={product.productUrl}>Visit product<Icon name="arrow" size={14} /></SiteLink> : <a className="text-link" href={product.productUrl} target="_blank" rel="noopener noreferrer">Visit product<Icon name="external" size={14} /></a>)}
+                {PRODUCT_PAGES[product.id] ? (
+                  <SiteLink className="text-link" href={PRODUCT_DEMOS[product.id] || PRODUCT_PAGES[product.id]}>Try the live demo<Icon name="arrow" size={14} /></SiteLink>
+                ) : product.demoUrl ? (
+                  product.demoUrl.startsWith('/') ? <SiteLink className="text-link" href={product.demoUrl}>Try the live demo<Icon name="arrow" size={14} /></SiteLink> : <a className="text-link" href={product.demoUrl} target="_blank" rel="noopener noreferrer">Try the live demo<Icon name="arrow" size={14} /></a>
+                ) : null}
+              </div>
               <span className="product-card-meta mono">
                 {product.status === 'available' ? 'AVAILABLE' : LIVE_DEMOS.has(product.id) ? 'LIVE DEMO · TALK TO IT' : 'NO PUBLIC BETA / DETAILS ON REQUEST'}
               </span>
-            </Reveal>
+            </article>
           ))}
         </div>
-        <Reveal className="products-next">
+        <section className="products-next">
           <div>
             <h2>Need business software now?</h2>
             <p>Looking for a product tailored to your business? We build custom systems around your exact workflows.</p>
@@ -69,7 +71,7 @@ export default function ProductsPage() {
             <SiteLink href="/#contact" className="button button-primary">Start a Project<Icon name="arrow" size={17} /></SiteLink>
             <SiteLink href="/#services" className="text-link">Explore our services<Icon name="arrow" size={15} /></SiteLink>
           </div>
-        </Reveal>
+        </section>
       </div>
     </div>
   );

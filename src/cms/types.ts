@@ -233,7 +233,7 @@ export interface ChatConfig {
   welcome: string;
   systemPrompt: string;
   knowledge: { title: string; content: string }[];
-  provider: 'openai' | 'openrouter' | 'groq' | 'together' | 'custom';
+  provider: 'openai' | 'openrouter' | 'groq' | 'together' | 'gemini' | 'ollama' | 'custom';
   baseUrl: string;
   model: string;
   apiKey: string;

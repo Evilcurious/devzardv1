@@ -11,6 +11,8 @@ const PROVIDER_OPTIONS: Preset[] = [
   { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
   { id: 'groq', label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
   { id: 'together', label: 'Together AI', baseUrl: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
+  { id: 'gemini', label: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
+  { id: 'ollama', label: 'Ollama Cloud', baseUrl: 'https://ollama.com/v1', model: '' },
   { id: 'custom', label: 'Custom · OpenAI-compatible', baseUrl: '', model: '' },
 ];
 
@@ -97,13 +99,17 @@ export default function ChatbotAdminPage() {
 
   const applyPreset = (id: string) => {
     if (!config) return;
-    const preset = PROVIDER_OPTIONS.find(item => item.id === id) || PROVIDER_OPTIONS[4];
+    const preset = PROVIDER_OPTIONS.find(item => item.id === id) || PROVIDER_OPTIONS[PROVIDER_OPTIONS.length - 1];
     setConfig({
       ...config,
       provider: preset.id as ChatConfig['provider'],
-      baseUrl: preset.id === 'custom' ? config.baseUrl || 'https://api.openai.com/v1' : preset.baseUrl,
-      model: preset.id === 'custom' ? config.model : preset.model,
+      baseUrl: preset.id === 'custom' ? config.baseUrl : preset.baseUrl,
+      model: preset.model,
     });
+    setModels([]);
+    setModelsState('idle');
+    setModelsNote('');
+    lastLookup.current = '';
     setTestResult(null);
   };
 
@@ -119,7 +125,7 @@ export default function ChatbotAdminPage() {
   const canLookupModels = keyReady || (config?.provider === 'custom' && Boolean(config.baseUrl));
   useEffect(() => {
     if (!config || !canLookupModels || !config.baseUrl) return;
-    const signature = `${config.baseUrl}|${config.apiKey}`;
+    const signature = `${config.provider}|${config.baseUrl}|${config.apiKey}`;
     if (signature === lastLookup.current) return;
     const timer = window.setTimeout(() => {
       lastLookup.current = signature;
@@ -171,12 +177,12 @@ export default function ChatbotAdminPage() {
             <Badge tone={config.enabled ? 'live' : 'muted'}>{config.enabled ? 'Live on site' : 'Hidden'}</Badge>
           </div>
         </header>
-        <p className="admin-note">Chatbot integration for your website. The API key is stored on the server and never sent to the browser. Visitors get {config.messageLimit} messages per {config.windowHours} hours, enforced in the API.</p>
+        <p className="admin-note">Connect a built-in provider or an OpenAI-compatible endpoint. Model discovery queries the selected provider only. API credentials stay on the server. Visitors get {config.messageLimit} messages per {config.windowHours} hours.</p>
 
         <section className="admin-panel">
           <h2>Provider</h2>
           <div className="admin-form-grid">
-            <Field label="API provider" hint="OpenAI or any OpenAI-compatible endpoint">
+            <Field label="API provider" hint="Choose a provider, or enter your own OpenAI-compatible endpoint">
               <Select value={config.provider} onChange={event => applyPreset(event.target.value)}>
                 {PROVIDER_OPTIONS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
               </Select>
@@ -188,7 +194,7 @@ export default function ChatbotAdminPage() {
                   {modelsState === 'loading' ? 'Asking the provider for its models…'
                     : modelsState === 'done' ? modelsNote
                     : modelsState === 'error' ? 'List unavailable — type the model id'
-                    : config.provider === 'custom' ? 'Model is optional; compatible endpoints may use their own default' : 'Paste a key and the list loads itself'}
+                    : config.provider === 'custom' || config.provider === 'ollama' ? 'Model is optional; compatible endpoints may use their own default' : 'Only models returned by this provider appear below'}
                 </small>
               </span>
               <div className="admin-model-input">
@@ -239,11 +245,11 @@ export default function ChatbotAdminPage() {
               {modelsState === 'error' && modelsNote && <em className="admin-model-error">{modelsNote}</em>}
             </div>
           </div>
-          <Field label="Base URL" hint={config.provider === 'custom' ? 'OpenAI-compatible API root; API key and model may be blank if your endpoint allows it.' : 'Anything that speaks POST /chat/completions'}>
+          <Field label="Base URL" hint={config.provider === 'custom' ? 'OpenAI-compatible API root. Use a reachable HTTPS URL; localhost is not reachable from the deployed server.' : 'Provider endpoint. Use a reachable public URL.'}>
             <TextInput value={config.baseUrl} placeholder="https://api.openai.com/v1" onChange={event => setConfig({ ...config, baseUrl: event.target.value })} />
           </Field>
           <div className="admin-key-row">
-            <Field label="API key" hint={config.hasApiKey ? 'A key is saved. Paste a new one to replace it.' : config.provider === 'custom' ? 'Optional for local or unauthenticated compatible endpoints. Stored server-side.' : 'Stored server-side, masked everywhere else'}>
+            <Field label="API key" hint={config.hasApiKey ? 'A key is saved. Paste a new one to replace it.' : config.provider === 'custom' ? 'Optional only if your endpoint allows unauthenticated requests. Stored server-side.' : 'Required by this provider. Stored server-side and never returned in full.'}>
               <div className="admin-key-input">
                 <TextInput
                   type={revealKey ? 'text' : 'password'}

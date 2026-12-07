@@ -92970,10 +92970,38 @@ ${knowledge}` : "",
     `Direct contact: ${content.settings.email} \xB7 ${content.settings.phone}.`
   ].filter(Boolean).join("\n");
 }
+function providerUrl(baseUrl, resource) {
+  let normalized = baseUrl.trim();
+  if (!/^https?:\/\//i.test(normalized)) normalized = `https://${normalized}`;
+  normalized = normalized.replace(/\/(?:chat\/completions|models)\/?$/i, "").replace(/\/+$/, "");
+  const parsed = new URL(normalized);
+  if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Provider URL must use HTTP or HTTPS.");
+  return `${parsed.toString().replace(/\/+$/, "")}/${resource}`;
+}
+function providerFetchError(error62, baseUrl) {
+  const err = error62;
+  const code = err.cause?.code;
+  const host = (() => {
+    try {
+      return new URL(/^https?:\/\//i.test(baseUrl) ? baseUrl : `https://${baseUrl}`).host;
+    } catch {
+      return baseUrl;
+    }
+  })();
+  if (/localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(host)) return "This API is running in the cloud and cannot reach localhost on your computer. Use a public cloud endpoint or expose your local server securely.";
+  if (code === "ENOTFOUND" || code === "EAI_AGAIN") return `Could not resolve ${host}. Check the provider hostname and internet/DNS access.`;
+  if (code === "ECONNREFUSED" || code === "ETIMEDOUT") return `Could not connect to ${host}. Check the endpoint URL and that the API is online.`;
+  return `Could not reach ${host}${code ? ` (${code})` : ""}. Verify the full HTTPS API base URL, then try again.`;
+}
 async function callProvider(config2, messages) {
   if (!config2.apiKey && config2.provider !== "custom") return { ok: false, content: "", error: "The chatbot API key has not been configured yet." };
   if (!config2.baseUrl) return { ok: false, content: "", error: "The provider base URL has not been configured yet." };
-  const url2 = `${config2.baseUrl.replace(/\/+$/, "")}/chat/completions`;
+  let url2;
+  try {
+    url2 = providerUrl(config2.baseUrl, "chat/completions");
+  } catch (error62) {
+    return { ok: false, content: "", error: error62.message };
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45e3);
   try {
@@ -93001,7 +93029,7 @@ async function callProvider(config2, messages) {
     if (!content) return { ok: false, content: "", error: "The provider returned an empty answer." };
     return { ok: true, content };
   } catch (error62) {
-    const message = error62.name === "AbortError" ? "The provider took too long to answer." : `Could not reach the provider: ${error62.message}`;
+    const message = error62.name === "AbortError" ? "The provider took too long to answer. Check that the base URL is correct and try again." : providerFetchError(error62, config2.baseUrl);
     return { ok: false, content: "", error: message };
   } finally {
     clearTimeout(timer);
@@ -93013,7 +93041,7 @@ async function listProviderModels(config2) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2e4);
   try {
-    const response = await fetch(`${config2.baseUrl.replace(/\/+$/, "")}/models`, {
+    const response = await fetch(providerUrl(config2.baseUrl, "models"), {
       method: "GET",
       headers: {
         ...config2.apiKey ? { Authorization: `Bearer ${config2.apiKey}` } : {},
@@ -93042,7 +93070,7 @@ async function listProviderModels(config2) {
     if (!unique.length) return { ok: false, models: [], text: "The provider answered, but it did not list any models. Type the model id instead." };
     return { ok: true, models: unique, text: `${unique.length} models available.` };
   } catch (error62) {
-    const message = error62.name === "AbortError" ? "The provider took too long to list its models." : `Could not reach the provider: ${error62.message}`;
+    const message = error62.name === "AbortError" ? "The provider took too long to list models. Check the URL and try again." : providerFetchError(error62, config2.baseUrl);
     return { ok: false, models: [], text: message };
   } finally {
     clearTimeout(timer);
@@ -93099,6 +93127,8 @@ var init_chatbot = __esm({
       openrouter: { baseUrl: "https://openrouter.ai/api/v1", model: "openai/gpt-4o-mini", label: "OpenRouter" },
       groq: { baseUrl: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", label: "Groq" },
       together: { baseUrl: "https://api.together.xyz/v1", model: "meta-llama/Llama-3.3-70B-Instruct-Turbo", label: "Together AI" },
+      gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", label: "Google Gemini" },
+      ollama: { baseUrl: "https://ollama.com/v1", model: "", label: "Ollama Cloud" },
       custom: { baseUrl: "", model: "", label: "Custom (OpenAI-compatible)" }
     };
     modelId = external_exports.string().max(120).refine((value) => !/\s|[()]/.test(value), {
@@ -93115,7 +93145,7 @@ var init_chatbot = __esm({
       welcome: external_exports.string().max(1200),
       systemPrompt: external_exports.string().max(6e3),
       knowledge: external_exports.array(knowledgeItem).max(24),
-      provider: external_exports.enum(["openai", "openrouter", "groq", "together", "custom"]),
+      provider: external_exports.enum(["openai", "openrouter", "groq", "together", "gemini", "ollama", "custom"]),
       baseUrl: external_exports.string().max(300),
       model: modelId,
       apiKey: external_exports.string().max(400),

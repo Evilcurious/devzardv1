@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navbar, Footer } from './components/Chrome';
 import { HeroProduct, TrustStrip, Principles } from './components/Hero';
-import { HeroPixel } from './components/HeroPixel';
+import { PlanetHero } from './components/PlanetHero';
 import { Services, ServiceDialog } from './components/Services';
 import { FeaturedWork } from './components/Work';
 import { Process, Technology, WhyDevzard, FinalCTA, Testimonials } from './components/Agency';
@@ -62,7 +62,7 @@ function ChatbotBand({ onOpenChat }: { onOpenChat: () => void }) {
 }
 
 function Home({ onService, preset, onOpenChat }: { onService: (service: Service) => void; preset: Service | null; onOpenChat: () => void }) {
-  return <><HeroPixel /><HeroProduct /><ChatbotBand onOpenChat={onOpenChat} /><TrustStrip /><Principles /><Services onSelect={onService} /><FeaturedWork /><Process /><Technology /><WhyDevzard /><Testimonials /><FinalCTA /><ContactForm preset={preset} /></>;
+  return <><PlanetHero /><HeroProduct /><ChatbotBand onOpenChat={onOpenChat} /><TrustStrip /><Principles /><Services onSelect={onService} /><FeaturedWork /><Process /><Technology /><WhyDevzard /><Testimonials /><FinalCTA /><ContactForm preset={preset} /></>;
 }
 
 export default function App() {

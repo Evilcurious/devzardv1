@@ -1,0 +1,38 @@
+/* Ambient orbital hero — purely time-based; no scroll hooks or pinning. */
+.planet-hero { position: relative; min-height: min(700px, calc(100svh - 84px)); overflow: hidden; border-bottom: 1px solid #ffffff12; background: #0c1014; isolation: isolate; }
+.planet-hero-grid { position: absolute; inset: 0; z-index: -1; opacity: .32; background-image: linear-gradient(#7be2ed0a 1px, transparent 1px), linear-gradient(90deg, #7be2ed0a 1px, transparent 1px); background-size: 64px 64px; mask-image: linear-gradient(90deg, transparent, #000 35%, #000); }
+.planet-hero-inner { min-height: inherit; display: grid; grid-template-columns: minmax(320px, .9fr) minmax(440px, 1.1fr); align-items: center; gap: clamp(24px, 5vw, 82px); padding-block: 45px 54px; }
+.planet-hero-copy { position: relative; z-index: 2; max-width: 590px; }
+.planet-wordmark { margin-top: 33px; font-size: clamp(32px, 4vw, 44px); line-height: 1; font-weight: 650; letter-spacing: -.065em; }
+.planet-wordmark span { color: var(--accent); }
+.planet-hero-copy h1 { margin-top: 16px; max-width: 650px; font-size: clamp(38px, 5.2vw, 64px); font-weight: 530; line-height: 1.12; letter-spacing: -.06em; }
+.planet-hero-copy h1 span { color: #76d9e3; }
+.planet-hero-lede { max-width: 490px; margin-top: 20px; font-size: 14px; line-height: 1.9; color: #91a0ae; }
+.planet-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px; }
+.planet-scene { position: relative; width: min(100%, 650px); aspect-ratio: 1.12; justify-self: end; perspective: 1000px; isolation: isolate; }
+.planet-stars { position: absolute; inset: 4%; opacity: .72; background-image: radial-gradient(1px 1px at 13% 24%, #c5f8ff 99%, transparent), radial-gradient(2px 2px at 74% 14%, #76d9e3 99%, transparent), radial-gradient(1px 1px at 86% 61%, #fff 99%, transparent), radial-gradient(1px 1px at 26% 81%, #a2d9e4 99%, transparent), radial-gradient(2px 2px at 52% 9%, #fff 99%, transparent), radial-gradient(1px 1px at 91% 34%, #b5f8ff 99%, transparent), radial-gradient(1px 1px at 34% 13%, #fff 99%, transparent); background-size: 100% 100%; animation: star-drift 24s ease-in-out infinite alternate; }
+.planet-sun-halo { position: absolute; left: 50%; top: 48%; width: 42%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%,-50%); background: radial-gradient(circle, #45c9dd29 0, #45c9dd14 43%, transparent 70%); filter: blur(8px); animation: sun-breathe 7s ease-in-out infinite; }
+.planet-sun { position: absolute; left: 50%; top: 48%; width: 24%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; transform: translate(-50%,-50%); background: radial-gradient(circle at 33% 28%, #e0ffff 0, #82e5ed 9%, #25aebd 40%, #116779 70%, #0b2835 100%); box-shadow: 0 0 26px #4be0ec70, 0 0 90px #26bacb38, inset -18px -14px 24px #06141b99, inset 7px 4px 18px #d7ffff88; animation: sun-float 7s ease-in-out infinite; }
+.planet-sun::after { content: ''; position: absolute; inset: -20%; border-radius: 50%; background: linear-gradient(118deg, transparent 35%, #dcffff60 44%, transparent 55%); transform: rotate(-22deg); }
+.planet-sun i, .planet-sun b { position: absolute; display: block; width: 36%; height: 14%; border-radius: 50%; background: #d8ffff37; filter: blur(2px); transform: rotate(-24deg); }
+.planet-sun i { left: 12%; top: 33%; }.planet-sun b { right: 7%; bottom: 27%; width: 26%; height: 9%; }
+.planet-orbit { position: absolute; left: 50%; top: 48%; border: 1px solid #8debf52b; border-radius: 50%; transform-style: preserve-3d; }
+.orbit-one { width: 48%; height: 24%; transform: translate(-50%,-50%) rotateX(68deg) rotateZ(-18deg); }
+.orbit-two { width: 68%; height: 37%; transform: translate(-50%,-50%) rotateX(68deg) rotateZ(27deg); border-color: #8debf525; }
+.orbit-three { width: 89%; height: 52%; transform: translate(-50%,-50%) rotateX(68deg) rotateZ(-9deg); border-color: #8debf51d; }
+.orbit-body { position: absolute; left: 50%; top: 50%; display: block; border-radius: 50%; transform-origin: center; box-shadow: 0 0 15px currentColor; }
+.body-one { --orbit-radius: clamp(60px, 24vw, 156px); width: 20px; height: 20px; margin: -10px; color: #f4bb7a; background: radial-gradient(circle at 30% 28%, #fff0c9, #e9985b 52%, #734632); animation: orbit-first 10s linear infinite; }
+.body-two { --orbit-radius: clamp(82px, 34vw, 220px); width: 30px; height: 30px; margin: -15px; color: #61dcdf; background: radial-gradient(circle at 30% 26%, #d8ffff, #49bfc8 42%, #173f59 80%); animation: orbit-second 17s linear infinite; }
+.body-three { --orbit-radius: clamp(104px, 44vw, 285px); width: 13px; height: 13px; margin: -6px; color: #bd9df5; background: radial-gradient(circle at 30% 25%, #f5e5ff, #a77ce0 50%, #41305f); animation: orbit-third 24s linear infinite; }
+.body-two::after { content: ''; position: absolute; left: -40%; right: -40%; top: 33%; height: 35%; border: 1px solid #b6ffff9c; border-radius: 50%; transform: rotate(-22deg); }
+.planet-caption, .planet-coordinate { position: absolute; bottom: 5%; font-size: 8px; letter-spacing: .16em; color: #698b98; }
+.planet-caption { left: 5%; }.planet-coordinate { right: 5%; color: #5d8794; }
+@keyframes orbit-first { from { transform: rotate(0deg) translateX(var(--orbit-radius)) rotate(0deg); } to { transform: rotate(360deg) translateX(var(--orbit-radius)) rotate(-360deg); } }
+@keyframes orbit-second { from { transform: rotate(0deg) translateX(var(--orbit-radius)) rotate(0deg); } to { transform: rotate(360deg) translateX(var(--orbit-radius)) rotate(-360deg); } }
+@keyframes orbit-third { from { transform: rotate(0deg) translateX(var(--orbit-radius)) rotate(0deg); } to { transform: rotate(360deg) translateX(var(--orbit-radius)) rotate(-360deg); } }
+@keyframes sun-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+@keyframes sun-breathe { 0%,100% { opacity: .55; scale: .94; } 50% { opacity: 1; scale: 1.08; } }
+@keyframes star-drift { from { transform: translate3d(0,0,0); opacity: .48; } to { transform: translate3d(-7px,5px,0); opacity: .9; } }
+@media (max-width: 900px) { .planet-hero-inner { grid-template-columns: 1fr; gap: 10px; padding-top: 30px; }.planet-hero-copy { max-width: 720px; }.planet-wordmark { margin-top: 24px; }.planet-scene { width: min(100%, 570px); justify-self: center; }.planet-hero { min-height: auto; } }
+@media (max-width: 540px) { .planet-hero-inner { padding-inline: 22px; }.planet-hero-copy h1 { font-size: clamp(36px, 10vw, 52px); }.planet-scene { width: 112%; margin: -10px -6% -8px; }.planet-caption, .planet-coordinate { font-size: 6px; } }
+@media (prefers-reduced-motion: reduce) { .planet-stars, .planet-sun-halo, .planet-sun, .orbit-body { animation: none !important; } }

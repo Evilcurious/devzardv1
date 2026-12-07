@@ -17,6 +17,8 @@ export const PROVIDER_PRESETS = {
   openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini', label: 'OpenRouter' },
   groq: { baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', label: 'Groq' },
   together: { baseUrl: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', label: 'Together AI' },
+  gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', label: 'Google Gemini' },
+  ollama: { baseUrl: 'https://ollama.com/v1', model: '', label: 'Ollama Cloud' },
   custom: { baseUrl: '', model: '', label: 'Custom (OpenAI-compatible)' },
 } as const;
 export type ProviderPreset = keyof typeof PROVIDER_PRESETS;
@@ -43,7 +45,7 @@ export const chatConfigSchema = z.object({
   welcome: z.string().max(1200),
   systemPrompt: z.string().max(6000),
   knowledge: z.array(knowledgeItem).max(24),
-  provider: z.enum(['openai', 'openrouter', 'groq', 'together', 'custom']),
+  provider: z.enum(['openai', 'openrouter', 'groq', 'together', 'gemini', 'ollama', 'custom']),
   baseUrl: z.string().max(300),
   model: modelId,
   apiKey: z.string().max(400),
@@ -196,6 +198,25 @@ export interface ProviderReply {
   status?: number;
 }
 
+function providerUrl(baseUrl: string, resource: string) {
+  let normalized = baseUrl.trim();
+  if (!/^https?:\/\//i.test(normalized)) normalized = `https://${normalized}`;
+  normalized = normalized.replace(/\/(?:chat\/completions|models)\/?$/i, '').replace(/\/+$/, '');
+  const parsed = new URL(normalized);
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Provider URL must use HTTP or HTTPS.');
+  return `${parsed.toString().replace(/\/+$/, '')}/${resource}`;
+}
+
+function providerFetchError(error: unknown, baseUrl: string) {
+  const err = error as Error & { cause?: { code?: string; message?: string } };
+  const code = err.cause?.code;
+  const host = (() => { try { return new URL(/^https?:\/\//i.test(baseUrl) ? baseUrl : `https://${baseUrl}`).host; } catch { return baseUrl; } })();
+  if (/localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(host)) return 'This API is running in the cloud and cannot reach localhost on your computer. Use a public cloud endpoint or expose your local server securely.';
+  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return `Could not resolve ${host}. Check the provider hostname and internet/DNS access.`;
+  if (code === 'ECONNREFUSED' || code === 'ETIMEDOUT') return `Could not connect to ${host}. Check the endpoint URL and that the API is online.`;
+  return `Could not reach ${host}${code ? ` (${code})` : ''}. Verify the full HTTPS API base URL, then try again.`;
+}
+
 /**
  * Call any OpenAI-compatible chat completions endpoint. OpenAI, OpenRouter,
  * Groq, Together, Azure-style gateways and self-hosted proxies all speak this
@@ -204,7 +225,9 @@ export interface ProviderReply {
 export async function callProvider(config: ChatConfig, messages: Array<{ role: ChatRole; content: string; time?: string }>): Promise<ProviderReply> {
   if (!config.apiKey && config.provider !== 'custom') return { ok: false, content: '', error: 'The chatbot API key has not been configured yet.' };
   if (!config.baseUrl) return { ok: false, content: '', error: 'The provider base URL has not been configured yet.' };
-  const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  let url: string;
+  try { url = providerUrl(config.baseUrl, 'chat/completions'); }
+  catch (error) { return { ok: false, content: '', error: (error as Error).message }; }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45000);
   try {
@@ -235,7 +258,7 @@ export async function callProvider(config: ChatConfig, messages: Array<{ role: C
     if (!content) return { ok: false, content: '', error: 'The provider returned an empty answer.' };
     return { ok: true, content };
   } catch (error) {
-    const message = (error as Error).name === 'AbortError' ? 'The provider took too long to answer.' : `Could not reach the provider: ${(error as Error).message}`;
+    const message = (error as Error).name === 'AbortError' ? 'The provider took too long to answer. Check that the base URL is correct and try again.' : providerFetchError(error, config.baseUrl);
     return { ok: false, content: '', error: message };
   } finally {
     clearTimeout(timer);
@@ -259,7 +282,7 @@ export async function listProviderModels(config: ChatConfig): Promise<{ ok: bool
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
-    const response = await fetch(`${config.baseUrl.replace(/\/+$/, '')}/models`, {
+    const response = await fetch(providerUrl(config.baseUrl, 'models'), {
       method: 'GET',
       headers: {
         ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
@@ -297,7 +320,7 @@ export async function listProviderModels(config: ChatConfig): Promise<{ ok: bool
     if (!unique.length) return { ok: false, models: [], text: 'The provider answered, but it did not list any models. Type the model id instead.' };
     return { ok: true, models: unique, text: `${unique.length} models available.` };
   } catch (error) {
-    const message = (error as Error).name === 'AbortError' ? 'The provider took too long to list its models.' : `Could not reach the provider: ${(error as Error).message}`;
+    const message = (error as Error).name === 'AbortError' ? 'The provider took too long to list models. Check the URL and try again.' : providerFetchError(error, config.baseUrl);
     return { ok: false, models: [], text: message };
   } finally {
     clearTimeout(timer);
