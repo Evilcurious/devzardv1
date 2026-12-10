@@ -383,3 +383,15 @@
 @keyframes reference-node-a-small {from{transform:rotate(0) translateX(125px) rotate(0)}to{transform:rotate(360deg) translateX(125px) rotate(-360deg)}}
 @keyframes reference-node-b-small {from{transform:rotate(180deg) translateX(100px) rotate(-180deg)}to{transform:rotate(540deg) translateX(100px) rotate(-540deg)}}
 @media(prefers-reduced-motion:reduce){.reference-orbit,.reference-node{animation:none!important}}
+
+/* Hero-resident live chatbot replaces the former animated service globe. */
+.devzard-hero-content { grid-template-columns:minmax(0,1fr) minmax(380px,.92fr); }
+.devzard-hero-chat { position:relative;z-index:4;grid-column:2;justify-self:end;width:min(100%,540px);overflow:hidden;border:1px solid #a4eff52b;border-radius:22px;background:linear-gradient(145deg,#0c1d25,#071015);box-shadow:0 24px 80px #0008,0 0 55px #28bfd514; }
+.hero-chat-windowbar {height:43px;display:flex;align-items:center;gap:12px;padding:0 15px;border-bottom:1px solid #c5f9ff15;background:#ffffff04;color:#8baab3;font:8px 'Space Grotesk',sans-serif;letter-spacing:.16em}
+.hero-chat-windowbar>span {display:flex;gap:5px}.hero-chat-windowbar>span i {width:6px;height:6px;border-radius:50%;background:#72dce7}.hero-chat-windowbar>span i:first-child{opacity:.6}.hero-chat-windowbar>span i:nth-child(2){opacity:.8}.hero-chat-windowbar b{font-weight:500}.hero-chat-windowbar em{display:flex;align-items:center;gap:6px;margin-left:auto;color:#79e7c7;font-style:normal}.hero-chat-windowbar em i{width:5px;height:5px;border-radius:50%;background:#73e4c4;box-shadow:0 0 9px #73e4c4}
+.devzard-hero-chat .dz-chat-inline.is-compact {height:410px;border:0;border-radius:0;background:transparent;box-shadow:none;}
+.devzard-hero-chat .dz-chat-inline-head {padding:17px 18px 12px}.devzard-hero-chat .dz-chat-inline-body {padding:14px 18px}.devzard-hero-chat .dz-chat-inline-footer {padding:9px 18px 13px}.devzard-hero-chat .dz-chat-composer {margin:0 16px 12px;}
+.hero-chat-caption {padding:0 16px 13px;color:#7195a1;text-align:center;font-size:7px;letter-spacing:.18em}
+@media(max-width:980px){.devzard-hero-content{grid-template-columns:minmax(0,1fr) minmax(320px,.9fr)}.devzard-hero-chat{width:100%}.devzard-hero-chat .dz-chat-inline.is-compact{height:390px}}
+@media(max-width:720px){.devzard-hero-content{display:flex;flex-direction:column;align-items:stretch;gap:30px;min-height:0;padding:82px 24px 55px}.devzard-hero-chat{align-self:center;width:min(100%,560px)}.devzard-hero-chat .dz-chat-inline.is-compact{height:360px}.devzard-hero-copy{max-width:620px}}
+@media(max-width:440px){.devzard-hero-content{padding-inline:20px}.devzard-hero-chat .dz-chat-inline.is-compact{height:350px}.devzard-hero-chat{border-radius:17px}}

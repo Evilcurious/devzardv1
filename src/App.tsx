@@ -7,12 +7,10 @@ import { FeaturedWork } from './components/Work';
 import { Process, Technology, WhyDevzard, FinalCTA, Testimonials } from './components/Agency';
 import { ContactForm } from './components/Contact';
 import { ChatWidget } from './components/ChatWidget';
-import { ChatPanel } from './components/ChatPanel';
 import type { Service } from './data/site';
 import { useContent } from './cms/context';
 import { toService } from './cms/public';
-import { SiteLink, navigate, useLocation } from './lib/navigation';
-import { Icon } from './components/ui';
+import { navigate, useLocation } from './lib/navigation';
 import { useSEO } from './lib/seo';
 import NotFound from './pages/NotFound';
 
@@ -24,46 +22,8 @@ const ChatbotDashboardPage = lazy(() => import('./pages/ChatbotDashboardPage'));
 const ResourcePage = lazy(() => import('./pages/ResourcePage'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
-function ChatbotBand({ onOpenChat }: { onOpenChat: () => void }) {
-  return (
-    <section id="chatbot" className="chatbot-band" aria-labelledby="chatbot-band-heading">
-      <div className="container">
-        <div className="chatbot-band-head">
-          <div>
-            <p className="section-label"><span className="label-cross">+</span>System 01 / Devzard AI</p>
-            <h2 id="chatbot-band-heading">Meet Devzard AI.<br /><span>Ask it anything.</span></h2>
-          </div>
-          <div className="chatbot-band-copy">
-            <p>An AI assistant for your website — like ChatGPT, trained on the business. It answers visitors,
-              asks what a form never does, and starts the conversations your team should be having.</p>
-            <SiteLink href="/products/devzard-chatbot" className="text-link">Why put one on your site<Icon name="arrow" size={15} /></SiteLink>
-          </div>
-        </div>
-        <div className="chatbot-band-stage">
-          <div className="stage-grid" aria-hidden="true" />
-          <span className="chatbot-orbit" aria-hidden="true"><i /><i /><i /></span>
-          <div className="chatbot-band-panel">
-            <div className="chatbot-band-window" aria-hidden="true">
-              <span className="window-dots"><i /><i /><i /></span>
-              <span className="chatbot-band-address mono">devzard / chat</span>
-              <span className="chatbot-band-live mono"><i className="status-dot" />LIVE</span>
-            </div>
-            <ChatPanel compact />
-          </div>
-        </div>
-        <div className="chatbot-band-caption">
-          <span><Icon name="spark" size={13} />The real assistant — try it, it remembers you.</span>
-          <button type="button" className="chatbot-band-more" onClick={onOpenChat}>
-            Open the full chat<Icon name="arrow" size={12} />
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Home({ onService, preset, onOpenChat }: { onService: (service: Service) => void; preset: Service | null; onOpenChat: () => void }) {
-  return <><PlanetHero /><HeroProduct /><ChatbotBand onOpenChat={onOpenChat} /><TrustStrip /><Principles /><Services onSelect={onService} /><FeaturedWork /><Process /><Technology /><WhyDevzard /><Testimonials /><FinalCTA /><ContactForm preset={preset} /></>;
+function Home({ onService, preset }: { onService: (service: Service) => void; preset: Service | null }) {
+  return <><PlanetHero /><HeroProduct /><TrustStrip /><Principles /><Services onSelect={onService} /><FeaturedWork /><Process /><Technology /><WhyDevzard /><Testimonials /><FinalCTA /><ContactForm preset={preset} /></>;
 }
 
 export default function App() {
@@ -133,5 +93,5 @@ export default function App() {
   const resourceKind = path.startsWith('/resources/') ? path.split('/')[2] : path.slice(1);
   const workSlug = path.startsWith('/work/') ? path.split('/')[2] : null;
   const isResource = ['/resources/documentation', '/resources/blog', '/resources/faq', '/privacy', '/terms'].includes(path);
-  return <><a href="#main-content" className="skip-link">Skip to content</a><Navbar pathname={path} /><main id="main-content" ref={mainRef} tabIndex={-1} className="main-content"><Suspense fallback={<div className="page-loading" role="status"><span className="loading-line" />Loading Devzard...</div>}>{path === '/' ? <Home onService={setSelectedService} preset={inquiryPreset} onOpenChat={openFloatingChat} /> : workSlug === 'alwazir' ? <CaseStudy /> : workSlug === 'deephq' ? <DeepHQCaseStudy /> : path === '/products' ? <ProductsPage /> : path === '/products/devzard-chatbot' ? <ChatbotDashboardPage /> : path.startsWith('/products/detail/') ? <ProductDetailPage productId={decodeURIComponent(path.slice('/products/detail/'.length))} /> : isResource ? <ResourcePage key={resourceKind} kind={resourceKind} /> : <NotFound />}</Suspense></main><Footer onService={id => { const item = content.services.find(service => service.id === id); setSelectedService(item ? toService(item) : null); }} />{selectedService && <ServiceDialog service={selectedService} onClose={() => setSelectedService(null)} onEnquire={startServiceInquiry} />}<ChatWidget openSignal={chatSignal} /></>;
+  return <><a href="#main-content" className="skip-link">Skip to content</a><Navbar pathname={path} /><main id="main-content" ref={mainRef} tabIndex={-1} className="main-content"><Suspense fallback={<div className="page-loading" role="status"><span className="loading-line" />Loading Devzard...</div>}>{path === '/' ? <Home onService={setSelectedService} preset={inquiryPreset} /> : workSlug === 'alwazir' ? <CaseStudy /> : workSlug === 'deephq' ? <DeepHQCaseStudy /> : path === '/products' ? <ProductsPage /> : path === '/products/devzard-chatbot' ? <ChatbotDashboardPage /> : path.startsWith('/products/detail/') ? <ProductDetailPage productId={decodeURIComponent(path.slice('/products/detail/'.length))} /> : isResource ? <ResourcePage key={resourceKind} kind={resourceKind} /> : <NotFound />}</Suspense></main><Footer onService={id => { const item = content.services.find(service => service.id === id); setSelectedService(item ? toService(item) : null); }} />{selectedService && <ServiceDialog service={selectedService} onClose={() => setSelectedService(null)} onEnquire={startServiceInquiry} />}<ChatWidget openSignal={chatSignal} /></>;
 }
