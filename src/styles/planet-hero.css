@@ -395,3 +395,9 @@
 @media(max-width:980px){.devzard-hero-content{grid-template-columns:minmax(0,1fr) minmax(320px,.9fr)}.devzard-hero-chat{width:100%}.devzard-hero-chat .dz-chat-inline.is-compact{height:390px}}
 @media(max-width:720px){.devzard-hero-content{display:flex;flex-direction:column;align-items:stretch;gap:30px;min-height:0;padding:82px 24px 55px}.devzard-hero-chat{align-self:center;width:min(100%,560px)}.devzard-hero-chat .dz-chat-inline.is-compact{height:360px}.devzard-hero-copy{max-width:620px}}
 @media(max-width:440px){.devzard-hero-content{padding-inline:20px}.devzard-hero-chat .dz-chat-inline.is-compact{height:350px}.devzard-hero-chat{border-radius:17px}}
+
+/* Compact editorial headline: keep the complete Devzard promise on one desktop line. */
+.devzard-hero-copy h1.devzard-hero-headline-one-line { width:max-content;max-width:none;margin-top:20px;font-size:clamp(23px,2.18vw,31px);font-weight:650;line-height:1.2;letter-spacing:-.065em;white-space:nowrap;text-wrap:nowrap; }
+.devzard-hero-copy h1.devzard-hero-headline-one-line span { margin:0 0 0 4px;font-size:1em;font-weight:580;white-space:nowrap;color:#68dcea;text-shadow:0 0 24px #50d8e92c; }
+@media(max-width:980px) and (min-width:721px){.devzard-hero-copy h1.devzard-hero-headline-one-line{font-size:clamp(19px,2.08vw,24px);letter-spacing:-.07em}}
+@media(max-width:720px){.devzard-hero-copy h1.devzard-hero-headline-one-line{width:auto;max-width:100%;font-size:clamp(24px,5.5vw,34px);white-space:normal;text-wrap:balance}.devzard-hero-copy h1.devzard-hero-headline-one-line span{white-space:normal}}

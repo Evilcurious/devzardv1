@@ -15,7 +15,7 @@ export function PlanetHero() {
         <div className="devzard-hero-copy">
           <SectionLabel>INDEPENDENT DIGITAL STUDIO</SectionLabel>
           <p className="devzard-hero-brand">{home.heroBrand}<span>.</span></p>
-          <h1 id="planet-hero-title">{home.heroHeadline}<br /><span>{home.heroHeadlineAccent}</span></h1>
+          <h1 id="planet-hero-title" className="devzard-hero-headline-one-line">{home.heroHeadline}{' '}<span>{home.heroHeadlineAccent}</span></h1>
           <p className="devzard-hero-lede">{home.heroSubtitle}</p>
           <ul className="devzard-hero-points">
             <li><i />Websites and ecommerce that move people to action</li>
