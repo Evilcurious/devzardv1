@@ -361,3 +361,25 @@
 @keyframes crystal-glint {0%,20%{translate:-90% 0;opacity:0}45%{opacity:.8}75%,100%{translate:90% 0;opacity:0}}
 @media (max-width:720px) {.devzard-planet-crystal{width:clamp(135px,38vw,205px)}}
 @media (prefers-reduced-motion:reduce) {.devzard-planet-crystal,.crystal-light-streak{animation:none!important}}
+
+/* Local orbital network in the product window, echoing the reference's connected-AI animation. */
+.devzard-planet-stage { --orbit-cyan:#75e7f4; }
+.devzard-reference-orbits { position:absolute;z-index:2;left:50%;top:50%;width:67%;height:53%;transform:translate(-50%,-50%);pointer-events:none; }
+.reference-orbit { position:absolute;left:50%;top:50%;display:block;width:145%;height:48%;border:1px solid #9af3ff77;border-radius:50%;box-shadow:0 0 9px #52dced27; }
+.reference-orbit-a { transform:translate(-50%,-50%) rotate(-13deg);animation:reference-orbit-drift 24s linear infinite; }
+.reference-orbit-b { width:158%;height:70%;border-color:#6ab8ef63;transform:translate(-50%,-50%) rotate(24deg);animation:reference-orbit-drift 29s linear infinite reverse; }
+.reference-orbit-c { width:117%;height:94%;border-color:#b1f6ff45;transform:translate(-50%,-50%) rotateY(66deg) rotateZ(-19deg);animation:reference-orbit-c 21s linear infinite; }
+.reference-node {position:absolute;z-index:4;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#72efff 38%,#1684ae 100%);box-shadow:0 0 11px 3px #43d8ed8a;}
+.reference-node-a {left:1%;top:42%;animation:reference-node-a 24s linear infinite}.reference-node-b {right:3%;top:14%;animation:reference-node-b 29s linear infinite}.reference-node-c {right:7%;bottom:2%;width:6px;height:6px;animation:reference-node-a 21s linear infinite reverse}.reference-node-d {left:17%;bottom:11%;width:5px;height:5px;animation:reference-node-b 25s linear infinite reverse}
+.devzard-planet-crystal { z-index:5; width:clamp(132px,19vw,208px);clip-path:polygon(50% 0,82% 12%,100% 42%,92% 76%,62% 100%,25% 92%,0 63%,7% 28%,32% 7%);background:radial-gradient(circle at 35% 27%,#f2ffff 0%,#9bf6ff 8%,#38cede 21%,#157ca3 45%,#0b365e 73%,#071426 100%);box-shadow:0 0 40px #5feaff9c,0 0 105px #25b9e66b,inset -19px -27px 40px #020a1edb,inset 12px 10px 27px #eaffffb8; }
+.devzard-planet-crystal::before {inset:3%;clip-path:inherit;border:1px solid #edffffd4;background:linear-gradient(130deg,#f5ffff88 0%,#62e8f03d 30%,transparent 55%,#0a244b64);}
+.devzard-planet-crystal::after {inset:11%;clip-path:polygon(50% 0,85% 14%,100% 52%,72% 95%,25% 100%,0 58%,16% 17%);background:repeating-linear-gradient(28deg,transparent 0 17px,#d5fbff58 18px 19px,transparent 20px 33px),repeating-linear-gradient(145deg,transparent 0 22px,#d5fbff3e 23px 24px,transparent 25px 39px);border:1px solid #d9fcff89;transform:rotate(12deg) translateZ(23px);}
+.devzard-planet-crystal img {width:70%;height:70%;filter:brightness(1.38) contrast(1.12) drop-shadow(0 8px 18px #03121e);}
+@keyframes reference-orbit-drift {from{rotate:0deg}to{rotate:360deg}}
+@keyframes reference-orbit-c {0%{transform:translate(-50%,-50%) rotateY(66deg) rotateZ(-19deg)}50%{transform:translate(-50%,-50%) rotateY(78deg) rotateZ(12deg)}100%{transform:translate(-50%,-50%) rotateY(66deg) rotateZ(-19deg)}}
+@keyframes reference-node-a {from{transform:rotate(0) translateX(180px) rotate(0)}to{transform:rotate(360deg) translateX(180px) rotate(-360deg)}}
+@keyframes reference-node-b {from{transform:rotate(180deg) translateX(135px) rotate(-180deg)}to{transform:rotate(540deg) translateX(135px) rotate(-540deg)}}
+@media(max-width:980px){.reference-node-a{animation-name:reference-node-a-small}.reference-node-b{animation-name:reference-node-b-small}}
+@keyframes reference-node-a-small {from{transform:rotate(0) translateX(125px) rotate(0)}to{transform:rotate(360deg) translateX(125px) rotate(-360deg)}}
+@keyframes reference-node-b-small {from{transform:rotate(180deg) translateX(100px) rotate(-180deg)}to{transform:rotate(540deg) translateX(100px) rotate(-540deg)}}
+@media(prefers-reduced-motion:reduce){.reference-orbit,.reference-node{animation:none!important}}

@@ -36,6 +36,7 @@ export function PlanetHero() {
           </div>
           <span className="planet-star planet-star-a" /><span className="planet-star planet-star-b" /><span className="planet-star planet-star-c" />
           <div className="devzard-planet-glow" />
+          <div className="devzard-reference-orbits" aria-hidden="true"><i className="reference-orbit reference-orbit-a" /><i className="reference-orbit reference-orbit-b" /><i className="reference-orbit reference-orbit-c" /><b className="reference-node reference-node-a" /><b className="reference-node reference-node-b" /><b className="reference-node reference-node-c" /><b className="reference-node reference-node-d" /></div>
           <div className="devzard-planet-crystal" aria-hidden="true"><span className="crystal-facet crystal-facet-a" /><span className="crystal-facet crystal-facet-b" /><span className="crystal-facet crystal-facet-c" /><span className="crystal-facet crystal-facet-d" /><span className="crystal-light-streak" /><img src="/images/devzard-hero-monogram.png" alt="" /></div>
           <span className="planet-service planet-service-web">Web development <i>01</i></span>
           <span className="planet-service planet-service-commerce">Ecommerce <i>02</i></span>
