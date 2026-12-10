@@ -38,10 +38,12 @@ export function PlanetHero() {
           <div className="devzard-planet-glow" />
           <div className="devzard-planet-ring planet-ring-a" /><div className="devzard-planet-ring planet-ring-b" /><div className="devzard-planet-ring planet-ring-c" />
           <div className="devzard-planet-body"><img src="/images/devzard-hero-monogram.png" alt="" /></div>
-          <span className="planet-service planet-service-web">Websites <i>01</i></span>
+          <span className="planet-service planet-service-web">Web development <i>01</i></span>
           <span className="planet-service planet-service-commerce">Ecommerce <i>02</i></span>
           <span className="planet-service planet-service-systems">Business systems <i>03</i></span>
           <span className="planet-service planet-service-ai">AI & automation <i>04</i></span>
+          <span className="planet-service planet-service-ux">UI / UX design <i>05</i></span>
+          <span className="planet-service planet-service-integrations">API integrations <i>06</i></span>
           <div className="visual-chat-card" aria-hidden="true"><div className="visual-chat-head"><i />DEVZARD AI <span>ONLINE</span></div><p>Can you follow up with new enquiries?</p><strong>Done — follow-up flow is active.</strong></div>
           <span className="planet-coordinate mono">DEVZARD / ORBITAL SYSTEM 01</span>
         </div>

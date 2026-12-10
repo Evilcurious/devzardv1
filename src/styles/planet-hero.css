@@ -325,3 +325,21 @@
 @media (max-width:720px){.devzard-hero-content{padding-top:74px}.devzard-hero-points{margin-top:18px}.devzard-planet-stage{width:min(100%,500px);aspect-ratio:1.04;margin-top:18px}.devzard-hero-copy h1{font-size:clamp(42px,9vw,60px)}.visual-mini-card{transform:scale(.88);transform-origin:top left}.visual-stats-card{transform-origin:top right}.visual-chat-card{bottom:6%;right:3%;width:174px}.visual-activity-card{bottom:8%;left:3%;width:166px}}
 @media (max-width:440px){.devzard-hero-content{min-height:820px}.devzard-hero-points{font-size:11px}.devzard-planet-stage{width:110%;margin-left:-5%}.visual-lead-card{left:4%;top:13%;width:118px}.visual-stats-card{right:4%;top:13%;width:118px}.visual-chat-card{width:157px}.visual-activity-card{width:150px}.visual-chat-card p,.visual-chat-card strong{font-size:7px}}
 @media (prefers-reduced-motion:reduce){.visual-mini-card,.visual-chat-card{animation:none}}
+
+/* Orbital skill constellation: service tags circulate around the Devzard mark. */
+.planet-service { z-index: 6; white-space: nowrap; border-color: #a6f2ff52; background: linear-gradient(135deg,#0b2532ed,#07141de8); box-shadow: 0 8px 28px #0007,0 0 20px #35cbe51c,inset 0 1px #e2ffff15; animation: service-orbit-float 5s ease-in-out infinite alternate; }
+.planet-service i { display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#65dce91b;color:#8aeaf3;font-size:7px; }
+.planet-service-web { top:24%;left:3%;animation-delay:-1.2s; }
+.planet-service-commerce { top:29%;right:2%;animation-delay:-2.6s; }
+.planet-service-systems { bottom:30%;left:0;animation-delay:-.4s; }
+.planet-service-ai { bottom:22%;right:3%;animation-delay:-3.1s; }
+.planet-service-ux { top:48%;left:-2%;animation-delay:-1.9s; }
+.planet-service-integrations { top:50%;right:-3%;animation-delay:-.9s; }
+.devzard-planet-ring { border-color:#8beefa9e; box-shadow:0 0 21px #48d7eb44,inset 0 0 19px #48d7eb24; }
+.planet-ring-a { animation-duration:17s; }.planet-ring-b { animation-duration:23s; }.planet-ring-c { animation-duration:20s; }
+.planet-star { width:5px;height:5px;box-shadow:0 0 14px 4px #47d9edb3; }
+@keyframes service-orbit-float { 0% { translate:0 7px; rotate:-2deg; } 100% { translate:0 -8px; rotate:2deg; } }
+@media (max-width:980px) { .planet-service { font-size:8px;padding:6px 8px; }.planet-service-ux { left:-1%; }.planet-service-integrations { right:-1%; } }
+@media (max-width:720px) { .planet-service-ux { top:47%;left:0; }.planet-service-integrations { top:53%;right:0; } }
+@media (max-width:440px) { .planet-service { font-size:7px;padding:6px 7px;gap:5px; }.planet-service-ux { top:48%;left:-1%; }.planet-service-integrations { top:54%;right:-1%; } }
+@media (prefers-reduced-motion:reduce) { .planet-service { animation:none !important; } }
